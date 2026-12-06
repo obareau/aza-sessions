@@ -692,5 +692,17 @@ check(orph.count == 2 && orph.contains { $0.name == "Strymon Deco" && $0.type ==
       && orph.contains { $0.name == "Moog DFAM" && $0.type == "machine" }, "catalogue : noms orphelins des séances")
 check(og.adoptOrphanGear() == 2 && og.orphanGear().isEmpty, "catalogue : rattrapage des noms orphelins")
 
+// Renommer une fiche : séances et séance en cours suivent
+var rn = Seed.initial()
+var rs1 = Session(id: 1, date: "2026-12-01"); rs1.effects = ["Sonicake Smartbox", "Zoom R8 (effets)"]
+var rs2 = Session(id: 2, date: "2026-12-02"); rs2.machines = ["MicroFreak"]
+rn.sessions = [rs1, rs2]
+var rl = LiveSession(); rl.effects = ["Sonicake Smartbox"]; rn.live = rl
+check(rn.renameGear(from: "Sonicake Smartbox", to: " Smartbox ") && rn.sessions[0].effects == ["Smartbox", "Zoom R8 (effets)"]
+      && rn.live?.effects == ["Smartbox"] && rn.sessions[1].machines == ["MicroFreak"], "renommer : séances et séance en cours")
+check(!rn.renameGear(from: "Absent", to: "X") && !rn.renameGear(from: "Smartbox", to: "  "), "renommer : rien à faire")
+check(rn.renameGear(from: "Smartbox", to: "Zoom R8 (effets)") && rn.sessions[0].effects == ["Zoom R8 (effets)"],
+      "renommer : pas de doublon dans une séance")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

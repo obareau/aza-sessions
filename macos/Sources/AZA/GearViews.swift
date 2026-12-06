@@ -57,7 +57,7 @@ struct CatalogueView: View {
 
             Group {
                 if let id = nav.gear, let i = store.data.catalogue.firstIndex(where: { $0.id == id }) {
-                    GearEditor(item: $store.data.catalogue[i], types: types).id(id)
+                    GearEditor(item: $store.data.catalogue[i], gearId: id, types: types).id(id)
                 } else {
                     Text("Aucune fiche sélectionnée").foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -185,9 +185,11 @@ struct GearEditor: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var nav: Nav
     @Binding var item: GearItem
+    /// Identifiant figé à l'ouverture : après une suppression, `item` (lu par
+    /// position dans le catalogue) peut désigner la fiche voisine.
+    let gearId: Int
     let types: [(key: String, label: String)]
     @Local private var tab = 0
-    @Local private var originalName = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -203,8 +205,8 @@ struct GearEditor: View {
             default: fiche
             }
         }
-        .onAppear { originalName = item.name }
-        .onDisappear(perform: renameEverywhere)
+        .onAppear { store.beginGearEdit(gearId) }
+        .onDisappear { store.commitGearRename(gearId, end: true) }
     }
 
     var usage: [Session] {
@@ -214,7 +216,7 @@ struct GearEditor: View {
     var fiche: some View {
         Form {
             Section {
-                TextField("Nom", text: $item.name).onSubmit(renameEverywhere)
+                TextField("Nom", text: $item.name).onSubmit { store.commitGearRename(gearId) }
                 TextField("Fabricant", text: $item.manufacturer)
                 Picker("Type", selection: $item.type) {
                     ForEach(types, id: \.key) { Text($0.label).tag($0.key) }
@@ -256,17 +258,6 @@ struct GearEditor: View {
 
     /// Les séances citent le matériel par nom exact : renommer la fiche
     /// renomme aussi le nom dans les séances, sinon elles perdraient le lien.
-    func renameEverywhere() {
-        let new = item.name.trimmingCharacters(in: .whitespaces)
-        guard !originalName.isEmpty, !new.isEmpty, new != originalName else { return }
-        for i in store.data.sessions.indices {
-            for f in GearField.allCases {
-                store.data.sessions[i][keyPath: f.keyPath] = store.data.sessions[i][keyPath: f.keyPath]
-                    .map { $0 == originalName ? new : $0 }
-            }
-        }
-        originalName = new
-    }
 }
 
 // MARK: - Carnet d'instrument

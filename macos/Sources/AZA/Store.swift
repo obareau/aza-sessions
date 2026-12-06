@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.12.0"
+    static let version = "1.12.1"
 
     @Published var data: AZAData {
         didSet {
@@ -26,6 +26,13 @@ final class Store: ObservableObject {
         }
     }
     @Published var lastError: String?
+    /// Nom de chaque fiche ouverte en édition, tel qu'il était à l'ouverture (ou
+    /// au dernier renommage validé). Le nouveau nom n'est répercuté dans les
+    /// séances qu'à la validation — Entrée, changement de fiche, fermeture de
+    /// l'app — et pas à chaque frappe : un nom intermédiaire pourrait tomber sur
+    /// celui d'une autre fiche (« NTS-1 (effets) » passe par « NTS-1 ») et fondre
+    /// ses séances dans celle-ci.
+    private var gearRenames: [Int: String] = [:]
     @Published private(set) var lastSaved: Date?
 
     @Published private(set) var storage: JSONStorage
@@ -79,6 +86,7 @@ final class Store: ObservableObject {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.commitAllGearRenames()
                 self?.flush()
                 if UserDefaults.standard.bool(forKey: "cloudBackup") { self?.runCloudBackup() }
             }
@@ -161,6 +169,35 @@ final class Store: ObservableObject {
         return s.id
     }
 
+    // MARK: Renommer une fiche
+
+    func beginGearEdit(_ id: Int) {
+        if gearRenames[id] == nil, let g = data.gear(id) { gearRenames[id] = g.name }
+    }
+
+    /// Répercute dans les séances le nouveau nom de la fiche `id`. Une fiche
+    /// supprimée entre-temps n'est pas renommée : on ne fait qu'oublier son nom.
+    func commitGearRename(_ id: Int, end: Bool = false) {
+        defer { if end { gearRenames[id] = nil } }
+        guard let old = gearRenames[id] else { return }
+        guard let g = data.gear(id) else { gearRenames[id] = nil; return }
+        let new = g.name.trimmingCharacters(in: .whitespaces)
+        guard !new.isEmpty, new != old else { return }
+        var d = data
+        if d.renameGear(from: old, to: new) { data = d }
+        gearRenames[id] = new
+    }
+
+    func commitAllGearRenames() {
+        for id in Array(gearRenames.keys) { commitGearRename(id) }
+    }
+
+    /// Le document vient d'être remplacé (autre Mac, import, restauration) : les
+    /// noms d'origine notés ne valent plus, on repart des noms actuels.
+    private func resetGearRenames() {
+        for id in Array(gearRenames.keys) { gearRenames[id] = data.gear(id)?.name }
+    }
+
     // MARK: Annuler / rétablir
 
     func undo() {
@@ -182,6 +219,7 @@ final class Store: ObservableObject {
         flush()
         try? storage.backup()
         data = backup
+        resetGearRenames()
     }
 
     /// Change de fichier : ouvre celui-ci s'il existe, sinon y écrit les données actuelles.
@@ -196,6 +234,7 @@ final class Store: ObservableObject {
         applyingExternal = true
         data = d
         applyingExternal = false
+        resetGearRenames()
         dirty = false
         history.clear()
         diskPrint = FileFingerprint.of(next.url)
@@ -266,6 +305,7 @@ final class Store: ObservableObject {
         d.syncPatches()
         data = d
         applyingExternal = false
+        resetGearRenames()
         diskPrint = disk
         // Annuler ramènerait l'état d'avant l'autre Mac : on repart d'une pile vide.
         history.clear()
@@ -363,6 +403,7 @@ final class Store: ObservableObject {
             flush()
             try storage.backup()
             data = imported
+            resetGearRenames()
             flush()
         } catch {
             lastError = "Import impossible : \(error)"
@@ -375,6 +416,7 @@ final class Store: ObservableObject {
             flush()
             try storage.backup()
             data = imported
+            resetGearRenames()
             flush()
         } catch {
             lastError = "Import JSON impossible : \(error.localizedDescription)"

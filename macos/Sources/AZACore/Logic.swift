@@ -198,3 +198,34 @@ public extension AZAData {
         return orphans.count
     }
 }
+
+// MARK: - Renommer une fiche partout où son nom est écrit
+
+public extension AZAData {
+    /// Remplace un nom de matériel dans les séances et la séance en cours (le
+    /// patcher suit déjà ses fiches par identifiant). Rend vrai si quelque chose
+    /// a changé. Un nom déjà présent sous le nouveau nom n'est pas doublé.
+    @discardableResult
+    mutating func renameGear(from old: String, to new: String) -> Bool {
+        let new = new.trimmingCharacters(in: .whitespaces)
+        guard !old.isEmpty, !new.isEmpty, old != new else { return false }
+        func swap(_ list: inout [String]) -> Bool {
+            guard list.contains(old) else { return false }
+            var out: [String] = []
+            for n in list.map({ $0 == old ? new : $0 }) where !out.contains(n) { out.append(n) }
+            list = out
+            return true
+        }
+        var changed = false
+        for i in sessions.indices {
+            for f in GearField.allCases where swap(&sessions[i][keyPath: f.keyPath]) { changed = true }
+        }
+        if var l = live {
+            let kps: [WritableKeyPath<LiveSession, [String]>] = [\.machines, \.effects, \.daws, \.synthsIOS, \.plugins]
+            var hit = false
+            for kp in kps where swap(&l[keyPath: kp]) { hit = true }
+            if hit { live = l; changed = true }
+        }
+        return changed
+    }
+}
