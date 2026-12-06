@@ -115,6 +115,7 @@ enum AboutPanel {
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "AZA — Journal de Sessions",
             .applicationVersion: Store.version,
+            .version: Store.build + (Store.buildCommit.map { " · \($0)" } ?? ""),
             .credits: credits,
             NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "Robōtariis · Dark Umbrae",
         ])

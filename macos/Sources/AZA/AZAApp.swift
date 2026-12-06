@@ -274,6 +274,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 2) {
             PomodoroWidget().padding(.bottom, 6)
             Text("AZA").azaHeading(.headline)
+            Text(Store.versionLine).foregroundStyle(.secondary).azaFont(.caption2, mono: true)
             Text(store.storage.url.lastPathComponent).foregroundStyle(.secondary).azaFont(.caption2, mono: true)
             if let t = store.lastSaved {
                 Text("enregistré \(t.formatted(date: .omitted, time: .standard))")

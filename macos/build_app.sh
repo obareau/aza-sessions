@@ -7,7 +7,12 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$HERE/build"
 APP="$BUILD/AZA.app"
-VERSION="1.12.1"
+VERSION="1.13.0"
+# Numéro de build : nombre de commits du dépôt (croît à chaque commit), plus le
+# commit exact, marqué « +modifs » si l'arbre de travail n'est pas propre.
+BUILD_NUM="$(git -C "$HERE" rev-list --count HEAD 2>/dev/null || echo 0)"
+BUILD_SHA="$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo inconnu)"
+if [[ -n "$(git -C "$HERE" status --porcelain -- . 2>/dev/null)" ]]; then BUILD_SHA="${BUILD_SHA}+modifs"; fi
 
 echo "▸ compilation release"
 # Binaire universel : Apple Silicon + Intel
@@ -45,7 +50,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleDisplayName</key><string>AZA</string>
     <key>CFBundleExecutable</key><string>AZA</string>
     <key>CFBundleIdentifier</key><string>com.robotariis.aza-sessions</string>
-    <key>CFBundleVersion</key><string>${VERSION}</string>
+    <key>CFBundleVersion</key><string>${BUILD_NUM}</string>
+    <key>AZABuildCommit</key><string>${BUILD_SHA}</string>
     <key>CFBundleShortVersionString</key><string>${VERSION}</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
