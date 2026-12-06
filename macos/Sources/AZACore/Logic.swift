@@ -140,3 +140,61 @@ public extension AZAData {
 public func splitList(_ s: String?) -> [String] {
     (s ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
 }
+
+// MARK: - Noms libres saisis dans une séance → catalogue
+
+public extension AZAData {
+    /// La fiche qui porte ce nom, à la casse et aux accents près.
+    func gearNamed(_ name: String) -> GearItem? {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        return catalogue.first {
+            $0.name.compare(n, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+    }
+
+    /// Inscrit au catalogue un nom tapé librement dans une séance, pour qu'il se
+    /// recoche ensuite. Une fiche du même nom n'est jamais doublée ; désactivée et
+    /// du même type, elle est réactivée (la saisie dit qu'elle sert). Rend la fiche.
+    @discardableResult
+    mutating func adoptGear(_ name: String, type: String) -> GearItem? {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return nil }
+        if let g = gearNamed(n) {
+            if g.type == type, !g.active, let i = catalogue.firstIndex(where: { $0.id == g.id }) {
+                catalogue[i].active = true
+                return catalogue[i]
+            }
+            return g
+        }
+        let g = GearItem(id: nextGearId(), type: type, name: n)
+        catalogue.append(g)
+        return g
+    }
+
+    /// Noms cochés dans des séances sans fiche au catalogue, avec le type du
+    /// champ où ils ont été saisis (le premier rencontré l'emporte).
+    func orphanGear() -> [(name: String, type: String)] {
+        var out: [(name: String, type: String)] = []
+        var seen = Set<String>()
+        for s in sessions {
+            for f in GearField.allCases {
+                for raw in s[keyPath: f.keyPath] {
+                    let n = raw.trimmingCharacters(in: .whitespaces)
+                    let key = n.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+                    guard !n.isEmpty, !seen.contains(key), gearNamed(n) == nil else { continue }
+                    seen.insert(key)
+                    out.append((n, f.catalogueType))
+                }
+            }
+        }
+        return out
+    }
+
+    /// Crée une fiche pour chaque nom orphelin. Rend le nombre de fiches créées.
+    @discardableResult
+    mutating func adoptOrphanGear() -> Int {
+        let orphans = orphanGear()
+        for o in orphans { adoptGear(o.name, type: o.type) }
+        return orphans.count
+    }
+}

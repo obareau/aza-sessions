@@ -425,6 +425,9 @@ struct NamePicker: View {
     let options: [String]
     @Binding var values: [String]
     let title: String
+    /// Appelé pour un nom tapé : rend le nom à cocher (celui d'une fiche
+    /// existante si elle correspond), ou nil pour garder la frappe telle quelle.
+    var onAdd: ((String) -> String?)? = nil
     @Local private var open = false
     @Local private var filter = ""
 
@@ -446,7 +449,10 @@ struct NamePicker: View {
             Text(title).azaFont(.headline, mono: true)
             TextField("Filtrer ou ajouter…", text: $filter)
                 .onSubmit {
-                    let n = filter.trimmingCharacters(in: .whitespaces)
+                    var n = filter.trimmingCharacters(in: .whitespaces)
+                    if let o = options.first(where: {
+                        $0.compare(n, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+                    }) { n = o } else if !n.isEmpty, let a = onAdd?(n) { n = a }
                     if !n.isEmpty && !values.contains(n) { values.append(n) }
                     filter = ""
                 }
@@ -459,7 +465,7 @@ struct NamePicker: View {
                     }
                 }
             }.frame(height: min(320, CGFloat(shown.count) * 22 + 8))
-            Text("Entrée : ajouter un nom libre").azaFont(.caption2).foregroundStyle(.secondary)
+            Text(onAdd == nil ? "Entrée : ajouter un nom libre" : "Entrée : ajouter (crée la fiche au catalogue)").azaFont(.caption2).foregroundStyle(.secondary)
         }
         .padding(12).frame(width: 280)
     }
@@ -475,7 +481,8 @@ struct GearPicker: View {
             .filter { $0.type == field.catalogueType && $0.active }
             .sorted { ($0.favorite ? 0 : 1, $0.manufacturer, $0.name) < ($1.favorite ? 0 : 1, $1.manufacturer, $1.name) }
         LabeledContent(field.label) {
-            NamePicker(options: items.map(\.name), values: $values, title: field.label)
+            NamePicker(options: items.map(\.name), values: $values, title: field.label,
+                       onAdd: { store.data.adoptGear($0, type: field.catalogueType)?.name })
         }
     }
 }

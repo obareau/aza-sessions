@@ -101,6 +101,21 @@ struct CatalogueView: View {
             Button { proposal = CodeProposer.propose(store.data.catalogue) } label: {
                 Label("Proposer les codes", systemImage: "textformat.abc")
             }.help("Proposer un code de prise aux fiches actives qui n'en ont pas")
+            let orphans = store.data.orphanGear()
+            if !orphans.isEmpty {
+                Button {
+                    let list = orphans.prefix(30)
+                        .map { "• \($0.name) — \(Vocab.itemLabel($0.type))" }.joined(separator: "\n")
+                        + (orphans.count > 30 ? "\n…" : "")
+                    guard Panels.confirm("Créer \(orphans.count) fiche\(orphans.count > 1 ? "s" : "") au catalogue ?",
+                                         "Noms saisis dans des séances, sans fiche :\n\n\(list)",
+                                         ok: "Créer") else { return }
+                    store.data.adoptOrphanGear()
+                    if let t = orphans.first?.type { type = t; query = "" }
+                } label: {
+                    Label("Noms des séances (\(orphans.count))", systemImage: "tray.and.arrow.down")
+                }.help("Créer une fiche pour chaque matériel saisi dans une séance mais absent du catalogue")
+            }
             Button {
                 guard let id = nav.gear, let g = store.data.gear(id),
                       Panels.confirm("Supprimer « \(g.name) » ?",

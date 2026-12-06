@@ -671,5 +671,26 @@ let snip = SearchText.snippet(String(repeating: "abc ", count: 60) + "le mot Kar
 check(snip.hasPrefix("…") && snip.contains("Karplus") && snip.hasSuffix("…") && snip.count < 130, "recherche : extrait autour du mot")
 check(gs.globalSearch("strategie").isEmpty == false || gs.globalSearch("machine").contains { $0.kind == .oblique }, "recherche : stratégies obliques")
 
+// Noms libres saisis dans une séance → fiches du catalogue
+var og = Seed.initial()
+let ogCount = og.catalogue.count
+let pedal = og.adoptGear("  Boss RE-20 ", type: "effet")
+check(pedal?.name == "Boss RE-20" && pedal?.type == "effet" && og.catalogue.count == ogCount + 1,
+      "catalogue : un effet tapé dans une séance devient une fiche")
+check(og.adoptGear("boss re-20", type: "effet")?.id == pedal?.id && og.catalogue.count == ogCount + 1,
+      "catalogue : pas de doublon à la casse près")
+check(og.adoptGear("microfreak", type: "effet")?.type == "machine" && og.catalogue.count == ogCount + 1,
+      "catalogue : un nom déjà fiché garde sa fiche et son type")
+let offIdx = og.catalogue.firstIndex { $0.id == pedal!.id }!
+og.catalogue[offIdx].active = false
+check(og.adoptGear("Boss RE-20", type: "effet")?.active == true, "catalogue : la saisie réactive une fiche éteinte")
+var os1 = Session(id: 1, date: "2026-12-01"); os1.effects = ["Strymon Deco", "Sonicake Smartbox"]; os1.machines = ["Moog DFAM"]
+var os2 = Session(id: 2, date: "2026-12-02"); os2.effects = ["strymon deco"]
+og.sessions = [os1, os2]
+let orph = og.orphanGear()
+check(orph.count == 2 && orph.contains { $0.name == "Strymon Deco" && $0.type == "effet" }
+      && orph.contains { $0.name == "Moog DFAM" && $0.type == "machine" }, "catalogue : noms orphelins des séances")
+check(og.adoptOrphanGear() == 2 && og.orphanGear().isEmpty, "catalogue : rattrapage des noms orphelins")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

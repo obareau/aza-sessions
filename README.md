@@ -132,6 +132,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.12.0** | Un matériel tapé dans une séance (effet, machine…) **crée sa fiche au catalogue** et se recoche ensuite ; bouton **Noms des séances** au Catalogue pour rattraper ceux déjà saisis. |
 | **1.11.0** | **Recherche globale ⌘K** sur tout AZA, avec écrans et actions dans la même palette. |
 | **1.10.0** | **Annuler / Rétablir** partout, **historique et restauration** des sauvegardes (tout ou à la pièce), **AZA dans la barre de menus**. Sauvegardes locales toutes les heures. |
 | **1.9.0** | **iCloud Drive** : synchro entre Mac et sauvegarde quotidienne hors du Mac. L'app ne réécrit plus un fichier inchangé (à l'ouverture comme à la fermeture). |
