@@ -132,6 +132,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.14.0** | **Deck de stratégies obliques porté à 100 cartes** (75 nouvelles, dans le ton AZA). Bouton **Compléter le deck AZA** pour les ajouter à des données existantes, sans toucher à tes cartes. |
 | **1.13.0** | **Version et numéro de build** sous le titre AZA, en bas du menu latéral (build = nombre de commits, plus le commit), repris dans À propos. |
 | **1.12.1** | **Renommer une fiche** du catalogue suit aussi dans la séance en cours, et se répercute même si l'on quitte l'app aussitôt. Supprimer une fiche ne renomme plus par erreur les séances au nom de la fiche voisine. |
 | **1.12.0** | Un matériel tapé dans une séance (effet, machine…) **crée sa fiche au catalogue** et se recoche ensuite ; bouton **Noms des séances** au Catalogue pour rattraper ceux déjà saisis. |

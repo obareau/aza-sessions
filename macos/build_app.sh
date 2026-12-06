@@ -7,7 +7,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$HERE/build"
 APP="$BUILD/AZA.app"
-VERSION="1.13.0"
+VERSION="1.14.0"
 # Numéro de build : nombre de commits du dépôt (croît à chaque commit), plus le
 # commit exact, marqué « +modifs » si l'arbre de travail n'est pas propre.
 BUILD_NUM="$(git -C "$HERE" rev-list --count HEAD 2>/dev/null || echo 0)"

@@ -229,3 +229,26 @@ public extension AZAData {
         return changed
     }
 }
+
+// MARK: - Compléter le deck de stratégies obliques
+
+public extension AZAData {
+    /// Stratégies du deck AZA d'origine absentes des données (casse, accents et
+    /// espaces ignorés). Un deck créé avant l'agrandissement n'a que les 25 premières.
+    func missingSeedObliques() -> [String] {
+        func key(_ t: String) -> String {
+            t.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+                .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        }
+        let have = Set(obliques.map { key($0.text) })
+        return Seed.obliques.filter { !have.contains(key($0)) }
+    }
+
+    /// Ajoute au deck les stratégies d'origine qui manquent. Rend leur nombre.
+    @discardableResult
+    mutating func addMissingSeedObliques() -> Int {
+        let missing = missingSeedObliques()
+        for t in missing { obliques.append(Oblique(id: nextObliqueId(), text: t)) }
+        return missing.count
+    }
+}

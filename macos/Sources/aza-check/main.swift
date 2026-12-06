@@ -190,7 +190,7 @@ try FileManager.default.createDirectory(at: work, withIntermediateDirectories: t
 
 // 1. Aller-retour JSON
 var d = Seed.initial()
-check(d.obliques.count == 25 && d.influences.count == 16 && d.catalogue.count == 36, "graines")
+check(d.obliques.count == 100 && d.influences.count == 16 && d.catalogue.count == 36, "graines")
 var s = Session(id: d.nextSessionId(), date: "2026-11-14")
 s.machines = ["MicroFreak"]; s.effects = ["Sonicake Smartbox"]; s.rating = 4; s.tags = ["drone", "nuit"]
 d.sessions.append(s)
@@ -659,7 +659,7 @@ var gs2 = Session(id: 2, date: "2026-11-12"); gs2.title = "Corrosion lente"; gs2
 gs.sessions = [gs1, gs2]
 var gse = DiaryEntry(id: 1, date: "2026-11-13 20:00:00"); gse.body = "Retour du quai, brouillard épais.\nLa mémoire des machines."
 gs.diary = [gse]
-check(gs.globalSearch("scaer").first?.kind == .session, "recherche : sans accents (Scaër)")
+check(gs.globalSearch("scaer").contains { $0.kind == .session && $0.ref == "1" }, "recherche : sans accents (Scaër)")
 check(gs.globalSearch("MEMOIRE").first?.ref == "1" && gs.globalSearch("MEMOIRE").first?.kind == .session,
       "recherche : le titre passe avant le texte")
 check(Set(gs.globalSearch("quai").map(\.kind)) == [.session, .diary], "recherche : séances et journal")
@@ -703,6 +703,16 @@ check(rn.renameGear(from: "Sonicake Smartbox", to: " Smartbox ") && rn.sessions[
 check(!rn.renameGear(from: "Absent", to: "X") && !rn.renameGear(from: "Smartbox", to: "  "), "renommer : rien à faire")
 check(rn.renameGear(from: "Smartbox", to: "Zoom R8 (effets)") && rn.sessions[0].effects == ["Zoom R8 (effets)"],
       "renommer : pas de doublon dans une séance")
+
+// Deck de stratégies : un ancien deck de 25 se complète sans doublon
+var ob = Seed.initial()
+check(Set(Seed.obliques).count == Seed.obliques.count && ob.missingSeedObliques().isEmpty, "obliques : deck de 100 sans doublon")
+ob.obliques = Array(ob.obliques.prefix(25))
+ob.obliques[0].text = "  la MACHINE ne ment pas.  Elle déforme. "; ob.obliques[1].active = false
+ob.obliques.append(Oblique(id: 999, text: "Une carte à moi."))
+check(ob.missingSeedObliques().count == 75, "obliques : 75 cartes manquent à un ancien deck")
+check(ob.addMissingSeedObliques() == 75 && ob.obliques.count == 101 && ob.missingSeedObliques().isEmpty
+      && !ob.obliques[1].active && Set(ob.obliques.map(\.id)).count == 101, "obliques : complément sans toucher l'existant")
 
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

@@ -141,7 +141,19 @@ struct ObliquesView: View {
             HStack {
                 TextField("Nouvelle stratégie…", text: $newText).onSubmit(add)
                 Button("Ajouter", action: add).disabled(newText.trimmingCharacters(in: .whitespaces).isEmpty)
+                let missing = store.data.missingSeedObliques().count
+                if missing > 0 {
+                    Button("Compléter le deck AZA (+\(missing))") {
+                        guard Panels.confirm("Ajouter \(missing) stratégie\(missing > 1 ? "s" : "") au deck ?",
+                                             "Les cartes du deck AZA qui manquent à tes données. Tes stratégies, "
+                                             + "y compris celles que tu as éteintes, ne changent pas.", ok: "Ajouter") else { return }
+                        store.data.addMissingSeedObliques()
+                    }.help("Ajouter les stratégies du deck AZA absentes de tes données")
+                }
             }.padding(10)
+            Text("\(store.data.obliques.filter(\.active).count) actives sur \(store.data.obliques.count)")
+                .foregroundStyle(.secondary).azaFont(.caption)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
 
             List {
                 ForEach($store.data.obliques) { $o in
