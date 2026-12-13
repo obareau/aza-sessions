@@ -181,6 +181,15 @@ dépouillait un dossier a été livrée puis retirée le jour même (web v3.28.0
 Prises ne fait que **relire les noms saisis** et signaler ceux qui reviennent. Le générateur de
 nom *propose*, la frappe inscrit.
 
+✅ **Exception choisie par Olivier le 2026-12-13 : les prises Vigie** (`AZACore/Vigie.swift`,
+`AZA/VigieViews.swift`). AZA **lit** les fiches `<stem>.vigie.json` que Vigie pose à côté de
+ses WAV, seulement sous `<dossier Vigie>/<nom de la séance>/`, pour les **afficher** dans la
+fiche de séance. Rien n'est importé, copié ni saisi à la place d'Olivier : `audioFile` reste
+tapé ou proposé par le générateur. AZA n'écrit jamais dans le dossier de Vigie, et Vigie
+n'écrit jamais dans le JSON d'AZA (il le lit pour son menu AZA). Correspondance : `aza` =
+id de séance dans la fiche, sinon même nom (`VigieLink.clean`, copie de `Naming.clean` de
+Vigie : les garder identiques) et même jour.
+
 ### Fonctions retirées ou refusées — ne pas reproposer
 
 - ⛔ **Dictée vocale / Whisper** : retirée en web v3.25.0 (« ça n'a jamais marché whisper dans

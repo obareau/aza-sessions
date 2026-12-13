@@ -38,6 +38,20 @@ Dans **Réglages › Données › iCloud Drive** :
 Pas de CloudKit : il faudrait un compte développeur Apple. AZA s'appuie sur iCloud Drive, que macOS synchronise
 lui-même ; un fichier déchargé par « Optimiser le stockage » est retéléchargé avant d'être lu.
 
+### Prises Vigie (nouveau en 1.15)
+
+[Vigie](https://github.com/obareau/vigie) est le carnet de jam multipiste : il enregistre ce que tu
+joues sur ton interface audio, piste par piste. Les deux apps se répondent par le **nom de prise** :
+
+1. Dans Vigie, le menu **AZA** à côté du nom de session liste les séances des 7 derniers jours ;
+   en choisir une prend son nom de prise (`MFRSBX_1`) comme nom de session, et chaque prise
+   retient le numéro de la séance.
+2. Dans AZA, la fiche de la séance affiche **Prises Vigie** : heure, durée, pistes, repères,
+   favori et note de chaque prise. ▶ les écoute toutes pistes ensemble, **Finder** les montre.
+
+Chaque app lit l'autre et n'écrit que chez elle : Vigie ne touche jamais au JSON d'AZA, AZA ne
+touche jamais au dossier de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
+
 ### Recherche globale ⌘K (nouveau en 1.11)
 
 Une seule saisie pour tout AZA : séances (titre, matériel, notes, récap…), journal, catalogue, patches,
@@ -132,6 +146,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.15.0** | **Prises Vigie** dans la fiche de séance : les prises enregistrées par [Vigie](https://github.com/obareau/vigie) pour la séance (heure, durée, pistes, repères, favori, note), à écouter toutes pistes ensemble ou à ouvrir dans le Finder. Lecture seule du dossier de Vigie. |
 | **1.14.0** | **Deck de stratégies obliques porté à 100 cartes** (75 nouvelles, dans le ton AZA). Bouton **Compléter le deck AZA** pour les ajouter à des données existantes, sans toucher à tes cartes. |
 | **1.13.0** | **Version et numéro de build** sous le titre AZA, en bas du menu latéral (build = nombre de commits, plus le commit), repris dans À propos. |
 | **1.12.1** | **Renommer une fiche** du catalogue suit aussi dans la séance en cours, et se répercute même si l'on quitte l'app aussitôt. Supprimer une fiche ne renomme plus par erreur les séances au nom de la fiche voisine. |

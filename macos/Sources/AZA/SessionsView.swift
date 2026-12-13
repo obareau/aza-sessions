@@ -248,6 +248,8 @@ struct SessionEditor: View {
                 }
             } header: { header("Séance #\(session.id)") }
 
+            VigieTakesView(session: session)
+
             Section {
                 ForEach(GearField.allCases, id: \.self) { f in
                     GearPicker(field: f, values: $session[dynamicMember: f.keyPath])

@@ -714,5 +714,39 @@ check(ob.missingSeedObliques().count == 75, "obliques : 75 cartes manquent à un
 check(ob.addMissingSeedObliques() == 75 && ob.obliques.count == 101 && ob.missingSeedObliques().isEmpty
       && !ob.obliques[1].active && Set(ob.obliques.map(\.id)).count == 101, "obliques : complément sans toucher l'existant")
 
+// Lien Vigie : les prises d'une séance, retrouvées par leurs fiches
+check(VigieLink.clean(" Jam du  soir ") == "Jam-du-soir" && VigieLink.clean("a/b:c") == "a-b-c"
+      && VigieLink.clean("MFSBX_1") == "MFSBX_1", "vigie : nom de dossier comme Vigie")
+let vbase = work.appendingPathComponent("vigie", isDirectory: true)
+let noon = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 12))!
+let isoF = ISO8601DateFormatter()
+func vigieSheet(_ folder: String, _ day: String, _ id: String, session: String, date: Date, aza: Int?, files: Bool = true) {
+    let dir = vbase.appendingPathComponent(folder).appendingPathComponent(day)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let wav = "\(id)_T01_Synthé.wav"
+    if files { FileManager.default.createFile(atPath: dir.appendingPathComponent(wav).path, contents: Data([0])) }
+    var o: [String: Any] = ["vigie": 1, "id": id, "date": isoF.string(from: date), "session": session, "stem": id,
+                            "files": [wav], "labels": ["T01 Synthé"], "seconds": 12.5, "markers": [1.5, 4.0],
+                            "star": true, "note": "pont à garder"]
+    if let aza { o["aza"] = aza }
+    try? JSONSerialization.data(withJSONObject: o).write(to: dir.appendingPathComponent("\(id).vigie.json"))
+}
+vigieSheet("MFSBX_1", "2026-12-13", "A", session: "MFSBX_1", date: noon, aza: 7)                            // liée par id
+vigieSheet("MFSBX_1", "2026-12-13", "B", session: "MFSBX_1", date: noon.addingTimeInterval(60), aza: nil)  // même nom, même jour
+vigieSheet("MFSBX_1", "2026-12-14", "C", session: "MFSBX_1", date: noon.addingTimeInterval(86400), aza: nil) // autre jour
+vigieSheet("MFSBX_1", "2026-12-13", "D", session: "MFSBX_1", date: noon, aza: 8)                            // autre séance
+vigieSheet("MFSBX_1", "2026-12-13", "E", session: "MFSBX_1", date: noon, aza: 7, files: false)              // fichiers effacés
+vigieSheet("Nuit-blanche", "2026-12-13", "F", session: "Nuit blanche", date: noon.addingTimeInterval(120), aza: nil) // par le titre
+var vs = Session(id: 7, date: "2026-12-13"); vs.audioFile = "MFSBX_1"; vs.title = "Nuit blanche"
+let found = VigieLink.takes(for: vs, base: vbase)
+check(found.map(\.id) == ["A", "B", "F"], "vigie : prises d'une séance (\(found.map(\.id)))")
+check(found.first?.markers == [1.5, 4.0] && found.first?.star == true && found.first?.note == "pont à garder"
+      && found.first?.files.first?.lastPathComponent == "A_T01_Synthé.wav" && found.first?.seconds == 12.5, "vigie : fiche lue")
+var other = Session(id: 9, date: "2026-12-14"); other.audioFile = "MFSBX_1"
+check(VigieLink.takes(for: other, base: vbase).map(\.id) == ["C"], "vigie : un nom de prise repris un autre jour")
+check(VigieLink.takes(for: Session(id: 7, date: "2026-12-13"), base: work.appendingPathComponent("absent")).isEmpty,
+      "vigie : pas de dossier, pas de prise")
+check(VigieLink.names(for: vs) == ["MFSBX_1", "Nuit blanche", "AZA-7"], "vigie : noms possibles d'une séance")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)
