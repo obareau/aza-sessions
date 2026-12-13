@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.14.0** au 2026-12-06). La dernière version web était **v3.36.0**.
+(**1.15.0** au 2026-12-13). La dernière version web était **v3.36.0**.
 
 ---
 
