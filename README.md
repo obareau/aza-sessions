@@ -52,6 +52,8 @@ joues sur ton interface audio, piste par piste. Les deux apps se répondent par 
    (`Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — note`), comptés depuis le début de la prise. Ce que tu
    as tapé n'est jamais modifié, et une prise déjà reprise ne l'est pas deux fois.
 
+![Prises Vigie dans la fiche de séance](macos/docs/screenshots/vigie.png)
+
 Chaque app lit l'autre et n'écrit que chez elle : Vigie ne touche jamais au JSON d'AZA, AZA ne
 touche jamais au dossier de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
 
