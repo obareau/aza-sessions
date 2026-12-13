@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.11.0**. Les versions 1.12.0 à 1.14.0 sont poussées mais sans release.
+publiée est **macos-v1.16.0** (elle regroupe 1.12 à 1.15, poussées sans release).
 
 ### Points connus
 
