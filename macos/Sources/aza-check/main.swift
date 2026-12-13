@@ -747,6 +747,20 @@ check(VigieLink.takes(for: other, base: vbase).map(\.id) == ["C"], "vigie : un n
 check(VigieLink.takes(for: Session(id: 7, date: "2026-12-13"), base: work.appendingPathComponent("absent")).isEmpty,
       "vigie : pas de dossier, pas de prise")
 check(VigieLink.names(for: vs) == ["MFSBX_1", "Nuit blanche", "AZA-7"], "vigie : noms possibles d'une séance")
+// Lien 3 : repères des prises → timestamps de la séance
+let vtl = VigieLink.timestampLines(found)
+check(vtl.count == 3 && vtl[0] == "Vigie 12:00:00 : ◆1 0:01 · ◆2 0:04 — pont à garder", "vigie : ligne de repères (\(vtl.first ?? "-"))")
+var noMarks = found[0]; noMarks.markers = []
+check(VigieLink.timestampLines([noMarks]).isEmpty, "vigie : prise sans repère, pas de ligne")
+let m1 = VigieLink.mergeTimestamps("", vtl)
+check(m1.added == 3 && m1.text == vtl.joined(separator: "\n"), "vigie : repères dans des timestamps vides")
+let m2 = VigieLink.mergeTimestamps(m1.text, vtl)
+check(m2.added == 0 && m2.text == m1.text, "vigie : reprendre deux fois n'ajoute rien")
+let mine = "Intro qui respire : 0:30\nVigie 12:00:00 : ◆1 retouché à la main"
+let m3 = VigieLink.mergeTimestamps(mine, vtl)
+check(m3.added == 2 && m3.text.hasPrefix(mine + "\n")
+      && m3.text.components(separatedBy: "pont à garder").count == 3 && m3.text.contains("◆1 retouché"),
+      "vigie : le texte tapé reste, une prise retouchée n'est pas reprise")
 
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

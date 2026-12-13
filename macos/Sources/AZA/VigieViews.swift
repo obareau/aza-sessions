@@ -44,7 +44,7 @@ final class VigiePlayer: ObservableObject {
 /// Lecture seule : rien n'est écrit dans le dossier de Vigie. La section
 /// n'apparaît que si Vigie sert sur ce Mac.
 struct VigieTakesView: View {
-    let session: Session
+    @Binding var session: Session
     @StateObject private var player = VigiePlayer()
     @Local private var takes: [VigieTake] = []
     @Local private var loaded = false
@@ -59,6 +59,21 @@ struct VigieTakesView: View {
                         .azaFont(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(takes) { t in row(t) }
+                let lines = VigieLink.timestampLines(takes)
+                if !lines.isEmpty {
+                    let pending = VigieLink.mergeTimestamps(session.timestamps, lines).added
+                    HStack {
+                        Spacer()
+                        Text(pending == 0 ? "Repères déjà dans les timestamps" : "")
+                            .azaFont(.caption).foregroundStyle(.secondary)
+                        if pending > 0 {
+                            Button("Reprendre les repères dans Timestamps (\(pending) prise\(pending > 1 ? "s" : ""))") {
+                                session.timestamps = VigieLink.mergeTimestamps(session.timestamps, lines).text
+                            }
+                            .help("Ajoute une ligne par prise : « Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — note ». Rien de ce que tu as tapé n'est modifié.")
+                        }
+                    }
+                }
             } header: {
                 HStack {
                     Text("PRISES VIGIE" + (takes.isEmpty ? "" : " · \(takes.count) · \(VigieLink.duration(takes.reduce(0) { $0 + $1.seconds }))"))

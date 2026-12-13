@@ -117,6 +117,41 @@ public enum VigieLink {
                          aza: (o["aza"] as? NSNumber)?.intValue, sheet: sheet)
     }
 
+    /// Une ligne de timestamps par prise qui a des repères :
+    /// « Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — pont à garder ».
+    /// L'heure situe la prise, chaque temps est compté depuis son début.
+    public static func timestampLines(_ takes: [VigieTake]) -> [String] {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm:ss"
+        return takes.filter { !$0.markers.isEmpty }.map { t in
+            let marks = t.markers.enumerated().map { "◆\($0.offset + 1) \(duration($0.element))" }.joined(separator: " · ")
+            let note = t.note.trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: "\n", with: " ")
+            return "Vigie \(f.string(from: t.date)) : \(marks)" + (note.isEmpty ? "" : " — \(note)")
+        }
+    }
+
+    /// Ajoute au texte des timestamps les lignes qui n'y sont pas encore.
+    /// Rien n'est retiré ni réécrit : ce qu'Olivier a tapé reste tel quel.
+    /// Une prise déjà reprise (même « Vigie HH:MM:SS ») n'est pas ajoutée
+    /// deux fois, même si sa ligne a été retouchée à la main depuis.
+    public static func mergeTimestamps(_ text: String, _ lines: [String]) -> (text: String, added: Int) {
+        let existing = text.components(separatedBy: .newlines)
+        func key(_ l: String) -> String {
+            l.trimmingCharacters(in: .whitespaces).components(separatedBy: " : ").first ?? l
+        }
+        var seen = Set(existing.map(key).filter { $0.hasPrefix("Vigie ") })
+        var out = text
+        var added = 0
+        for l in lines where seen.insert(key(l)).inserted {
+            if !out.isEmpty && !out.hasSuffix("\n") { out += "\n" }
+            out += l
+            added += 1
+        }
+        return (out, added)
+    }
+
     /// « AAAA-MM-JJ » à l'heure locale : le jour du dossier Vigie.
     public static func localDay(_ d: Date) -> String {
         let f = DateFormatter()

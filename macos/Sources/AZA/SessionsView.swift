@@ -248,7 +248,7 @@ struct SessionEditor: View {
                 }
             } header: { header("Séance #\(session.id)") }
 
-            VigieTakesView(session: session)
+            VigieTakesView(session: $session)
 
             Section {
                 ForEach(GearField.allCases, id: \.self) { f in

@@ -48,6 +48,9 @@ joues sur ton interface audio, piste par piste. Les deux apps se répondent par 
    retient le numéro de la séance.
 2. Dans AZA, la fiche de la séance affiche **Prises Vigie** : heure, durée, pistes, repères,
    favori et note de chaque prise. ▶ les écoute toutes pistes ensemble, **Finder** les montre.
+3. **Reprendre les repères dans Timestamps** ajoute une ligne par prise à repères
+   (`Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — note`), comptés depuis le début de la prise. Ce que tu
+   as tapé n'est jamais modifié, et une prise déjà reprise ne l'est pas deux fois.
 
 Chaque app lit l'autre et n'écrit que chez elle : Vigie ne touche jamais au JSON d'AZA, AZA ne
 touche jamais au dossier de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
@@ -146,6 +149,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.16.0** | **Repères Vigie → Timestamps** : un bouton reprend les repères des prises Vigie dans les timestamps de la séance, une ligne par prise (« Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — note »), sans toucher à ce qui est déjà tapé ni reprendre deux fois une prise. |
 | **1.15.0** | **Prises Vigie** dans la fiche de séance : les prises enregistrées par [Vigie](https://github.com/obareau/vigie) pour la séance (heure, durée, pistes, repères, favori, note), à écouter toutes pistes ensemble ou à ouvrir dans le Finder. Lecture seule du dossier de Vigie. |
 | **1.14.0** | **Deck de stratégies obliques porté à 100 cartes** (75 nouvelles, dans le ton AZA). Bouton **Compléter le deck AZA** pour les ajouter à des données existantes, sans toucher à tes cartes. |
 | **1.13.0** | **Version et numéro de build** sous le titre AZA, en bas du menu latéral (build = nombre de commits, plus le commit), repris dans À propos. |

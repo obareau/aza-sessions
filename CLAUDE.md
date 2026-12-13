@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.15.0** au 2026-12-13). La dernière version web était **v3.36.0**.
+(**1.16.0** au 2026-12-13). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -188,7 +188,9 @@ fiche de séance. Rien n'est importé, copié ni saisi à la place d'Olivier : `
 tapé ou proposé par le générateur. AZA n'écrit jamais dans le dossier de Vigie, et Vigie
 n'écrit jamais dans le JSON d'AZA (il le lit pour son menu AZA). Correspondance : `aza` =
 id de séance dans la fiche, sinon même nom (`VigieLink.clean`, copie de `Naming.clean` de
-Vigie : les garder identiques) et même jour.
+Vigie : les garder identiques) et même jour. Le bouton « Reprendre les repères dans
+Timestamps » (1.16.0) n'écrit dans `timestamps` que sur clic, en ajoutant des lignes
+`Vigie HH:MM:SS : …` : c'est un geste d'Olivier, pas une saisie automatique.
 
 ### Fonctions retirées ou refusées — ne pas reproposer
 
