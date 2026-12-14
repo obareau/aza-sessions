@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.16.0"
+    static let version = "1.17.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -484,7 +484,21 @@ final class Store: ObservableObject {
         var written = 0
         for id in ids {
             guard let s = data.sessions.first(where: { $0.id == id }) else { continue }
-            do { _ = try data.exportToVault(s, folder: url, version: Self.version); written += 1 }
+            do {
+                let file = try data.exportToVault(s, folder: url, version: Self.version)
+                written += 1
+                // Comptes rendus de jam de Vigie : recopiés à côté, et intégrés à la note de séance.
+                if let base = VigieLink.baseFolder() {
+                    let reports = VigieLink.reports(for: VigieLink.takes(for: s, base: base))
+                    let names = try VigieLink.copyReports(reports, to: url, sessionFile: file)
+                    if !names.isEmpty {
+                        let note = url.appendingPathComponent(file)
+                        var md = (try? String(contentsOf: note, encoding: .utf8)) ?? ""
+                        md += "\n## Compte rendu de jam (Vigie)\n\n" + names.map { "![[\($0)]]" }.joined(separator: "\n\n") + "\n"
+                        try md.write(to: note, atomically: true, encoding: .utf8)
+                    }
+                }
+            }
             catch { lastError = "Écriture dans le vault impossible : \(error.localizedDescription)"; return "" }
         }
         return ids.count == 1 ? "→ \(AZAData.obsidianFileName(data.sessions.first { $0.id == ids[0] }!))"

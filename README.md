@@ -54,6 +54,11 @@ joues sur ton interface audio, piste par piste. Les deux apps se répondent par 
 
 ![Prises Vigie dans la fiche de séance](macos/docs/screenshots/vigie.png)
 
+4. **Compte rendu de jam** (1.17) : Vigie tient à jour une page Markdown par session et par jour
+   (résumé, favoris à reprendre, chaque prise avec repères, crêtes et saturations, et tes « Notes de
+   jam »). Le bouton **Compte rendu** de la fiche l'ouvre, et écrire la séance dans le vault Obsidian
+   la recopie à côté de la note de séance, intégrée sous « Compte rendu de jam (Vigie) ».
+
 Chaque app lit l'autre et n'écrit que chez elle : Vigie ne touche jamais au JSON d'AZA, AZA ne
 touche jamais au dossier de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
 
@@ -151,6 +156,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.17.0** | **Compte rendu de jam Vigie** : bouton dans la fiche de séance, et recopie dans le vault Obsidian avec la séance (intégré à la note). Demande Vigie 1.7. |
 | **1.16.0** | **Repères Vigie → Timestamps** : un bouton reprend les repères des prises Vigie dans les timestamps de la séance, une ligne par prise (« Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — note »), sans toucher à ce qui est déjà tapé ni reprendre deux fois une prise. |
 | **1.15.0** | **Prises Vigie** dans la fiche de séance : les prises enregistrées par [Vigie](https://github.com/obareau/vigie) pour la séance (heure, durée, pistes, repères, favori, note), à écouter toutes pistes ensemble ou à ouvrir dans le Finder. Lecture seule du dossier de Vigie. |
 | **1.14.0** | **Deck de stratégies obliques porté à 100 cartes** (75 nouvelles, dans le ton AZA). Bouton **Compléter le deck AZA** pour les ajouter à des données existantes, sans toucher à tes cartes. |

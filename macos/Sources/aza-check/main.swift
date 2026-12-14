@@ -762,5 +762,22 @@ check(m3.added == 2 && m3.text.hasPrefix(mine + "\n")
       && m3.text.components(separatedBy: "pont à garder").count == 3 && m3.text.contains("◆1 retouché"),
       "vigie : le texte tapé reste, une prise retouchée n'est pas reprise")
 
+// Comptes rendus de jam de Vigie : trouvés à côté des prises, recopiés dans le vault
+check(VigieLink.reports(for: found).isEmpty, "vigie : pas de compte rendu, rien")
+let cr1 = vbase.appendingPathComponent("MFSBX_1/2026-12-13/MFSBX_1_2026-12-13_compte-rendu.md")
+let cr2 = vbase.appendingPathComponent("Nuit-blanche/2026-12-13/Nuit-blanche_2026-12-13_compte-rendu.md")
+try? "# MFSBX_1\n\n## Notes de jam\n\nbelle soirée".write(to: cr1, atomically: true, encoding: .utf8)
+try? "# Nuit blanche".write(to: cr2, atomically: true, encoding: .utf8)
+let crs = VigieLink.reports(for: found)
+check(crs.map(\.lastPathComponent) == ["MFSBX_1_2026-12-13_compte-rendu.md", "Nuit-blanche_2026-12-13_compte-rendu.md"],
+      "vigie : comptes rendus d'une séance (un par session et par jour)")
+let crVault = work.appendingPathComponent("vault-vigie", isDirectory: true)
+let crNames = (try? VigieLink.copyReports(crs, to: crVault, sessionFile: "session_20261213_7.md")) ?? []
+check(crNames == ["session_20261213_7_vigie-1", "session_20261213_7_vigie-2"]
+      && (try? String(contentsOf: crVault.appendingPathComponent("session_20261213_7_vigie-1.md"), encoding: .utf8))?.contains("belle soirée") == true,
+      "vigie : comptes rendus recopiés dans le vault")
+check((try? VigieLink.copyReports([cr1], to: crVault, sessionFile: "session_20261213_7.md")) == ["session_20261213_7_vigie"],
+      "vigie : un seul compte rendu, nom sans numéro")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

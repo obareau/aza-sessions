@@ -79,6 +79,11 @@ struct VigieTakesView: View {
                     Text("PRISES VIGIE" + (takes.isEmpty ? "" : " · \(takes.count) · \(VigieLink.duration(takes.reduce(0) { $0 + $1.seconds }))"))
                         .azaHeading()
                     Spacer()
+                    ForEach(VigieLink.reports(for: takes), id: \.self) { r in
+                        Button { NSWorkspace.shared.open(r) } label: { Label("Compte rendu", systemImage: "doc.text") }
+                            .buttonStyle(.borderless)
+                            .help("Ouvrir le compte rendu de jam écrit par Vigie : \(r.lastPathComponent)")
+                    }
                     Button { reload(base) } label: { Image(systemName: "arrow.clockwise") }
                         .buttonStyle(.borderless)
                         .help("Relire le dossier de Vigie")

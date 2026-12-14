@@ -152,6 +152,34 @@ public enum VigieLink {
         return (out, added)
     }
 
+    /// Les comptes rendus de jam que Vigie a posés à côté de ces prises
+    /// (`<Session>_<jour>_compte-rendu.md`, un par session et par jour).
+    public static func reports(for takes: [VigieTake]) -> [URL] {
+        var seen = Set<String>(), out: [URL] = []
+        for t in takes {
+            let dir = t.sheet.deletingLastPathComponent()
+            let u = dir.appendingPathComponent("\(clean(t.session))_\(localDay(t.date))_compte-rendu.md")
+            if seen.insert(u.path).inserted, FileManager.default.fileExists(atPath: u.path) { out.append(u) }
+        }
+        return out
+    }
+
+    /// Recopie des comptes rendus dans un dossier (le vault), sous un nom qui
+    /// reprend celui de la séance ; rend les noms écrits (sans « .md », pour ![[…]]).
+    public static func copyReports(_ reports: [URL], to folder: URL, sessionFile: String) throws -> [String] {
+        let base = (sessionFile as NSString).deletingPathExtension
+        var names: [String] = []
+        for (i, r) in reports.enumerated() {
+            let name = base + "_vigie" + (reports.count > 1 ? "-\(i + 1)" : "")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let dest = folder.appendingPathComponent(name + ".md")
+            let text = try String(contentsOf: r, encoding: .utf8)
+            try text.write(to: dest, atomically: true, encoding: .utf8)
+            names.append(name)
+        }
+        return names
+    }
+
     /// « AAAA-MM-JJ » à l'heure locale : le jour du dossier Vigie.
     public static func localDay(_ d: Date) -> String {
         let f = DateFormatter()

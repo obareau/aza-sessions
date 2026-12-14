@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.16.0** au 2026-12-13). La dernière version web était **v3.36.0**.
+(**1.17.0** au 2026-12-14). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -191,6 +191,10 @@ id de séance dans la fiche, sinon même nom (`VigieLink.clean`, copie de `Namin
 Vigie : les garder identiques) et même jour. Le bouton « Reprendre les repères dans
 Timestamps » (1.16.0) n'écrit dans `timestamps` que sur clic, en ajoutant des lignes
 `Vigie HH:MM:SS : …` : c'est un geste d'Olivier, pas une saisie automatique.
+Les comptes rendus de jam (1.17.0) suivent la même règle : Vigie écrit
+`<Session>_<jour>_compte-rendu.md` à côté des prises ; AZA le **lit** (`VigieLink.reports`)
+pour l'ouvrir, et le **recopie dans le vault** (dossier d'Olivier, pas celui de Vigie) quand une
+séance y est écrite, intégré à la note par `![[…_vigie]]`.
 
 ### Fonctions retirées ou refusées — ne pas reproposer
 
