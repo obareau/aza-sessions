@@ -351,10 +351,17 @@ struct Dots: View {
     var max = 5
     var body: some View {
         HStack(spacing: 2) {
+            // De vrais boutons : dans un Form, un onTapGesture posé sur du texte
+            // ne reçoit pas toujours le clic (la ligne du formulaire le garde).
             ForEach(1...max, id: \.self) { i in
-                Text(symbol)
-                    .opacity((value ?? 0) >= i ? 1 : 0.2)
-                    .onTapGesture { value = value == i ? nil : i }
+                Button { value = value == i ? nil : i } label: {
+                    Text(symbol)
+                        .opacity((value ?? 0) >= i ? 1 : 0.2)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(i) sur \(max)")
             }
         }
         .foregroundStyle(.tint)

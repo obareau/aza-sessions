@@ -156,6 +156,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.17.1** | **Correctif** : les ★ de la note et les ⚡ de l'énergie répondent de nouveau au clic, dans la fiche de séance, la bibliothèque et les presets. |
 | **1.17.0** | **Compte rendu de jam Vigie** : bouton dans la fiche de séance, et recopie dans le vault Obsidian avec la séance (intégré à la note). Demande Vigie 1.7. |
 | **1.16.0** | **Repères Vigie → Timestamps** : un bouton reprend les repères des prises Vigie dans les timestamps de la séance, une ligne par prise (« Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — note »), sans toucher à ce qui est déjà tapé ni reprendre deux fois une prise. |
 | **1.15.0** | **Prises Vigie** dans la fiche de séance : les prises enregistrées par [Vigie](https://github.com/obareau/vigie) pour la séance (heure, durée, pistes, repères, favori, note), à écouter toutes pistes ensemble ou à ouvrir dans le Finder. Lecture seule du dossier de Vigie. |
