@@ -180,9 +180,7 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(store.data.project(session.projectId).map { Color(hex: $0.color) } ?? .clear)
-                .frame(width: 4)
+            SessionCover(session: session).frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 3))
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.displayTitle).azaFont(.body, mono: true).lineLimit(1)
                 HStack(spacing: 6) {
@@ -200,7 +198,6 @@ struct SessionRow: View {
                 }
             }
         }
-        // La barre de couleur s'étire : sans ceci, elle prend la hauteur des autres lignes d'un Form.
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 2)
         .opacity(session.failed ? 0.55 : 1)
@@ -216,6 +213,7 @@ struct SessionEditor: View {
 
     var body: some View {
         Form {
+            Section { SessionBanner(session: session).listRowInsets(EdgeInsets()) }
             Section {
                 HStack {
                     TextField("Titre", text: $session.title, prompt: Text(session.displayTitle))

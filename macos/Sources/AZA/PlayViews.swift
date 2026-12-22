@@ -27,7 +27,7 @@ struct TonightView: View {
                 excluded
             }
             .padding(24)
-            .frame(maxWidth: 760, alignment: .leading)
+            .frame(maxWidth: 820, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Ce soir")
@@ -40,27 +40,28 @@ struct TonightView: View {
     }
 
     func redraw() {
-        draw = store.data.draw()
+        withAnimation { draw = store.data.draw() }
         titles = Titles.propose(5)
     }
 
     func card(_ d: Draw) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             if d.isEmpty {
                 Text("Aucune fiche à tirer : active des fiches du catalogue, ou remets-en dans le tirage.")
                     .foregroundStyle(.secondary)
             }
-            Text(d.title).azaFont(.title, mono: true)
-            gearRow("INSTRUMENT", d.instrument)
-            gearRow("TRAITEMENT", d.treatment)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("CONTRAINTE DU JOUR").azaHeading()
-                Text(d.oblique).azaFont(.title3).italic()
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(d.title.uppercased()).azaFont(.largeTitle, mono: true).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.5)
+                Spacer()
+                if !d.take.isEmpty {
+                    Text("PRISE").azaHeading()
+                    Text(d.take).azaFont(.title3, mono: true).textSelection(.enabled).help("Nom de prise pour le Zoom R8 ou Vigie")
+                }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("NOM DE PRISE R8").azaHeading()
-                Text(d.take.isEmpty ? "— (pas de code catalogue)" : d.take).azaFont(.title2, mono: true)
-                    .textSelection(.enabled)
+            HStack(alignment: .top, spacing: 14) {
+                gearCard("INSTRUMENT", d.instrument, .accent, 0)
+                gearCard("TRAITEMENT", d.treatment, .paper, 1)
+                DrawCard(label: "CONTRAINTE DU JOUR", title: d.oblique.isEmpty ? "—" : d.oblique, detail: "", look: .night, order: 2)
             }
             HStack {
                 Button { start(d, live: true) } label: { Label("Démarrer en direct", systemImage: "record.circle") }
@@ -76,37 +77,28 @@ struct TonightView: View {
                     nav.quick = QuickRequest(gear: [d.instrument, d.treatment].compactMap { $0?.name })
                 } label: { Label("Séance rapide", systemImage: "bolt") }
                 Spacer()
+                Button { redraw() } label: { Label("Autre tirage", systemImage: "dice") }.help("Nouveau tirage (espace)")
             }
             .disabled(d.isEmpty)
         }
-        .padding(20)
-        .background(RoundedRectangle(cornerRadius: 6).fill(prefs.palette?.surface ?? Color(nsColor: .controlBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(style.accent.opacity(0.5)))
     }
 
-    func gearRow(_ label: String, _ g: GearItem?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).azaHeading()
+    func gearCard(_ label: String, _ g: GearItem?, _ look: DrawCard.Look, _ order: Int) -> some View {
+        let text = g.map { g in
+            let role = [g.purpose, g.intent].filter { !$0.isEmpty }.joined(separator: " — ")
+            return role.isEmpty ? [g.manufacturer, Vocab.itemLabel(g.type)].filter { !$0.isEmpty }.joined(separator: " · ") : role
+        } ?? ""
+        return VStack(spacing: 7) {
+            DrawCard(label: label + (g?.favorite == true ? " ★" : ""), title: g?.name ?? "—", detail: text, look: look, order: order) {
+                if let d = draw { withAnimation { draw = store.data.redraw(d, instrument: order == 0) } }
+            }
             if let g {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(g.name).azaFont(.title2)
-                    if g.favorite { Text("★").foregroundStyle(.tint) }
-                    Text([g.manufacturer, Vocab.itemLabel(g.type)].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .foregroundStyle(.secondary).azaFont(.caption)
-                    Spacer()
-                    Button("Écarter du tirage") {
-                        if let i = store.data.catalogue.firstIndex(where: { $0.id == g.id }) {
-                            store.data.catalogue[i].noDraw = true
-                            redraw()
-                        }
-                    }.buttonStyle(.link).help("Ne plus proposer cette fiche (elle reste active)")
+                Button("Écarter du tirage") {
+                    guard let i = store.data.catalogue.firstIndex(where: { $0.id == g.id }), let d = draw else { return }
+                    store.data.catalogue[i].noDraw = true
+                    withAnimation { draw = store.data.redraw(d, instrument: order == 0) }
                 }
-                if !g.purpose.isEmpty || !g.intent.isEmpty {
-                    Text([g.purpose, g.intent].filter { !$0.isEmpty }.joined(separator: " — "))
-                        .foregroundStyle(.secondary).azaFont(.caption)
-                }
-            } else {
-                Text("—").foregroundStyle(.secondary)
+                .buttonStyle(.link).azaFont(.caption).help("Ne plus proposer cette fiche (elle reste active)")
             }
         }
     }
@@ -184,10 +176,9 @@ struct LiveView: View {
 
     var body: some View {
         Group {
-            if store.data.live != nil {
-                running
-            } else {
-                startForm
+            VStack(spacing: 0) {
+                TapeDeck(live: store.data.live, start: begin, stop: { finish() })
+                if store.data.live != nil { running } else { startForm }
             }
         }
         .navigationTitle("Séance en cours")
@@ -208,21 +199,21 @@ struct LiveView: View {
                     Text("Aucun").tag(Int?.none)
                     ForEach(store.data.projects) { p in Text(p.title).tag(Int?.some(p.id)) }
                 }
-                Button {
-                    var l = LiveSession()
-                    l.mode = mode; l.intention = intention; l.projectId = project
-                    l.oblique = store.data.dailyOblique() ?? ""
-                    store.data.live = l
-                } label: { Label("Démarrer", systemImage: "record.circle") }
-                    .buttonStyle(.borderedProminent)
             } header: {
-                Text("DÉMARRER UNE SÉANCE").azaHeading()
+                Text("AVANT DE DÉMARRER, SI TU VEUX").azaHeading()
             } footer: {
                 Text("Le chrono tourne même si tu quittes l'app : la séance en cours est enregistrée dans le JSON.")
                     .foregroundStyle(.secondary).azaFont(.caption)
             }
         }
         .formStyle(.grouped)
+    }
+
+    func begin() {
+        var l = LiveSession()
+        l.mode = mode; l.intention = intention; l.projectId = project
+        l.oblique = store.data.dailyOblique() ?? ""
+        store.data.live = l
     }
 
     var live: Binding<LiveSession> {
@@ -232,17 +223,6 @@ struct LiveView: View {
     var running: some View {
         Form {
             Section {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    let start = live.wrappedValue.startDate ?? ctx.date
-                    let s = max(0, Int(ctx.date.timeIntervalSince(start)))
-                    HStack(alignment: .firstTextBaseline) {
-                        Circle().fill(.red).frame(width: 12, height: 12)
-                        Text(String(format: "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60))
-                            .azaFont(.largeTitle, mono: true).monospacedDigit()
-                        Spacer()
-                        Text("depuis \(String(live.wrappedValue.startedAt.suffix(8).prefix(5)))").foregroundStyle(.secondary)
-                    }
-                }
                 SparkOrigins(ids: live.sparks)
                 if let id = live.wrappedValue.linkedSession, let old = store.data.sessions.first(where: { $0.id == id }) {
                     HStack {
@@ -257,7 +237,7 @@ struct LiveView: View {
                     Button { live.wrappedValue.oblique = store.data.randomOblique() ?? "" } label: { Image(systemName: "dice") }
                         .help("Tirer une autre stratégie")
                 }
-            } header: { Text("EN COURS").azaHeading() }
+            } header: { Text("CONTRAINTE").azaHeading() }
 
             Section {
                 HStack {
@@ -282,8 +262,6 @@ struct LiveView: View {
 
             Section {
                 HStack {
-                    Button { finish() } label: { Label("Terminer → créer la séance", systemImage: "checkmark.circle") }
-                        .buttonStyle(.borderedProminent)
                     Button { finish(failed: true) } label: { Label("Garder comme ratée", systemImage: "xmark.circle") }
                         .help("Enregistre la séance, à part. Tu pourras dire pourquoi dans sa fiche.")
                     Spacer()
@@ -346,7 +324,8 @@ struct SparkView: View {
             if focus, !items.isEmpty {
                 let s = items[index % items.count]
                 VStack(spacing: 18) {
-                    Text(s.icon).azaFont(.largeTitle)
+                    MotifView(seed: s.text, paper: prefs.accent, cell: 6).equatable()
+                        .frame(maxWidth: 420, maxHeight: 220).clipShape(RoundedRectangle(cornerRadius: 9))
                     Text(s.kind.uppercased()).azaHeading()
                     Text(s.text).azaFont(.title, mono: true).multilineTextAlignment(.center).frame(maxWidth: 640)
                     if !s.sub.isEmpty { Text(s.sub).foregroundStyle(.secondary) }
@@ -359,6 +338,8 @@ struct SparkView: View {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 12)], spacing: 12) {
                         ForEach(items) { s in
+                            VStack(spacing: 0) {
+                            MotifView(seed: s.text, paper: index(of: s) % 3 == 0 ? prefs.accent : Vinyl.ink, cell: 4).equatable().frame(height: 60)
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack { Text(s.icon); Text(s.kind.uppercased()).azaHeading(.caption2) }
                                 Text(s.text).azaFont(.title3)
@@ -367,9 +348,10 @@ struct SparkView: View {
                                 actions(s)
                             }
                             .padding(14)
-                            .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
-                            .background(RoundedRectangle(cornerRadius: 6)
-                                .fill(prefs.palette?.surface ?? Color(nsColor: .controlBackgroundColor)))
+                            .frame(maxWidth: .infinity, minHeight: 122, alignment: .topLeading)
+                            }
+                            .background(prefs.palette?.surface ?? Color(nsColor: .controlBackgroundColor))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
                     .padding(20)
@@ -387,6 +369,8 @@ struct SparkView: View {
         }
         .onAppear { if items.isEmpty { items = store.data.sparks() } }
     }
+
+    private func index(of s: Spark) -> Int { items.firstIndex { $0.id == s.id } ?? 0 }
 
     private func actions(_ s: Spark) -> some View {
         HStack(spacing: 10) {

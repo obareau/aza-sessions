@@ -165,6 +165,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.28.0** | **Des objets dessinés**, dans le style du vinyle. « En cours » devient un magnétophone dont les bobines tournent, avec le chrono en grand et le tempo qui bat. « Ce soir » tire trois cartes, qu'on peut changer une par une. Chaque séance a sa pochette tramée, tirée de son titre et à la couleur de son projet. Les statistiques s'ouvrent sur l'année en disque : une encoche par jour joué, un clic ouvre la séance. |
 | **1.27.0** | **Le disque** : chaque projet a son vinyle. Un anneau par morceau, le sillon dessiné d'après le vrai son ; on pose l'aiguille où on veut et tout s'enchaîne. À droite, les morceaux avec leur onde, leur ordre (à glisser) et leur état : à travailler, à mixer, prêt. Une interface audio bloquée ne gèle plus AZA. |
 | **1.26.0** | **Tap tempo** : frapper le rythme au clic ou avec ⌘T, dans la fiche et pendant la séance en direct, qui a maintenant son tempo. Reprendre une séance reprend aussi le sien. Les puces « Caractère » ont leur section et ne débordent plus sur les lignes voisines. |
 | **1.25.0** | **Séance ratée** : la garder à part au lieu de l'effacer, avec le pourquoi (fatigue, trop de réglages, souci technique…). Grisée dans la liste, plus proposée à la reprise, sans effet sur les moyennes de notes ; Statistiques montre ce qui revient. |

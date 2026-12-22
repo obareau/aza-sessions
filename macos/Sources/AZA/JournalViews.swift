@@ -107,7 +107,9 @@ struct StatsView: View {
     @ViewBuilder func content(_ st: Stats) -> some View {
         let accent = style.accent
         VStack(alignment: .leading, spacing: 14) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+            HStack(alignment: .center, spacing: 20) {
+            YearDiscView(days: store.data.yearDays()) { nav.open(session: $0) }.frame(minWidth: 260, maxWidth: 400)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 10)], spacing: 10) {
                 tile("\(st.total)", "séances")
                 tile(String(format: "%.1f h", Double(st.totalMinutes) / 60), "jouées")
                 tile("\(st.avgDuration) min", "durée moyenne")
@@ -116,6 +118,7 @@ struct StatsView: View {
                 tile("\(st.maxStreak) j", "record de série")
                 tile("\(st.releaseCount)", "potentiel release")
                 tile("\(st.reworkCount)", "à retravailler")
+            }
             }
 
             HStack(alignment: .top, spacing: 14) {
@@ -133,8 +136,6 @@ struct StatsView: View {
                     }
                 }
             }
-
-            block("Activité — 52 semaines") { Heatmap(counts: st.heatmap) }
 
             block("Séances par mois") {
                 Chart(st.monthly, id: \.0) { m in

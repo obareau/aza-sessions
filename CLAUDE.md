@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.27.0** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.28.0** au 2026-12-22). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.27.0**.
+publiée est **macos-v1.28.0**.
 
 ### Points connus
 
@@ -228,6 +228,13 @@ lire. Le matériel des ratées n'apparaît qu'à partir de `Stats.minPoints` rat
 **Tap tempo** (1.26.0, `TapTempo.swift`, `TapButton`) : frappé à la main, clic ou ⌘T ; jamais par
 horloge MIDI (refusé). L'heure vient de l'événement (`NSEvent.timestamp`). Un seul `TapButton` par
 écran, à cause du raccourci. `LiveSession.tempo` passe à la séance créée.
+
+**Des objets dessinés** (1.28.0) : le vinyle est la référence de style (crème et noir de `Vinyl`, accent
+du thème, trame Bayer 4×4, Menlo). `Motif` tire un dessin tramé d'un texte, stable d'un lancement à
+l'autre (FNV, jamais `hashValue`) et jamais enregistré ; `MotifView` le dessine : pochettes de séances
+(`SessionCover`, `SessionBanner`), cartes de « Ce soir » (`DrawCard`), Spark. `TapeDeck` est l'en-tête de
+« En cours », `YearDiscView` celui des statistiques. ⚠️ AZA ne capte pas le son : pas de « REC » ni
+d'« Enregistrer » sur le magnétophone. Les formulaires de saisie restent des formulaires.
 
 **Le disque** (1.27.0, `Disc.swift`, `DiscView`) : `Project.tracks`, dans l'ordre. Un morceau joue son
 `file` s'il en a un, sinon la prise `takeId`, sinon la dernière prise ★, sinon la dernière. AZA ne

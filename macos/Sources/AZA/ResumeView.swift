@@ -25,7 +25,9 @@ struct ResumeView: View {
 
     private func card(_ c: ResumeCandidate, index: Int, list: [ResumeCandidate]) -> some View {
         let s = c.session
-        return VStack(alignment: .leading, spacing: 10) {
+        return HStack(alignment: .top, spacing: 16) {
+        SessionCover(session: s, cell: 3).frame(width: 132, height: 132).clipShape(RoundedRectangle(cornerRadius: 5))
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("REPRENDRE").azaHeading()
                 Text(c.reasons.joined(separator: " · ")).azaFont(.caption).foregroundStyle(.secondary)
@@ -53,6 +55,7 @@ struct ResumeView: View {
                     .help("La chaîne et les façades relevées, pour rebrancher le même setup")
                 Button("Ouvrir la séance") { nav.open(session: s.id) }
             }
+        }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -1098,5 +1098,28 @@ check(vp.discCandidates(vsess).map(\.id) == [3, 1] && vp.discCandidates([vsess[1
 vp.tracks = [DiscTrack(id: 1)]; vp.tracks[0].status = DiscTrack.State.rough.next.next.rawValue
 check(vp.readyTracks == 1 && vp.tracks[0].state.next == .rough, "vinyle : états en boucle")
 
+// Motifs tramés, disque de l'année, tirage carte par carte
+let moA = Motif("Veille mécanique")
+check(moA == Motif(" VEILLE MÉCANIQUE ") && moA != Motif("Dérive basse"), "motif : stable pour un titre, différent pour un autre")
+check(Set((0..<60).map { Motif("titre \($0)").family }).count == Motif.Family.allCases.count, "motif : toutes les familles sortent")
+check((0..<60).allSatisfy { n in
+    let m = Motif("titre \(n)"), on = (0..<1600).filter { m.dot($0 % 40, $0 / 40, of: 40, 40) }.count
+    return on > 80 && on < 1520
+}, "motif : ni vide ni plein")
+var yd = AZAData(); let ydNow = Clock.day("2026-12-22")!
+for (i, x) in ["2026-12-22", "2026-12-22", "2025-12-23", "2025-12-22", "2026-12-23"].enumerated() {
+    var s = Session(id: i + 1, date: x); s.durationMin = 10 * (i + 1); s.rating = i; yd.sessions.append(s)
+}
+let ydDays = yd.yearDays(today: ydNow)
+check(ydDays.map(\.day) == ["2025-12-23", "2026-12-22"] && ydDays[0].turn == 0 && ydDays[1].turn < 1, "année : 365 jours, ni avant ni après")
+check(ydDays[1].minutes == 30 && ydDays[1].main?.id == 2 && ydDays[1].rating == 1, "année : un jour réunit ses séances")
+check(AZAData.yearMonths(today: ydNow).map(\.name) == ["JAN", "FÉV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOÛ", "SEP", "OCT", "NOV", "DÉC"], "année : douze mois")
+var dw = AZAData()
+for (i, t) in ["machine", "machine", "effet", "effet"].enumerated() { dw.catalogue.append(GearItem(id: i + 1, type: t, name: "G\(i + 1)")) }
+let dw1 = dw.draw(), dw2 = dw.redraw(dw1, instrument: true)
+check(dw2.treatment?.id == dw1.treatment?.id && dw2.title == dw1.title && dw2.oblique == dw1.oblique && dw2.instrument != nil, "tirage : une seule carte change")
+var lb = LiveSession()
+check(["120", "92,5", "120 BPM", "", "rapide", "5"].map { t -> Double? in lb.tempo = t; return lb.bpm } == [120, 92.5, 120, nil, nil, nil], "tempo : lu ou ignoré")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

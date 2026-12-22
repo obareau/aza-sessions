@@ -32,6 +32,8 @@ enum SnapshotRunner {
             ("journal-insights", { nav.pane = .diary; NotificationCenter.default.post(name: .azaDiaryMode, object: "Aperçu") }),
             ("sessions", { nav.pane = .sessions; nav.session = first }),
             ("tonight", { nav.pane = .tonight }),
+            ("live", { nav.pane = .live }),
+            ("disc", { nav.pane = .disc }),
             ("patcher", { nav.pane = .patcher; nav.patch = store.data.patches.first?.id }),
             ("stats", { nav.pane = .stats }),
             ("catalogue", { nav.pane = .catalogue; nav.gear = gear }),
