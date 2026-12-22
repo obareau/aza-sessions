@@ -973,5 +973,26 @@ let pOld = try! JSONDecoder().decode(Project.self, from: Data(#"{"id":7,"title":
 let pNew = try! JSONDecoder().decode(Project.self, from: JSONEncoder().encode(pj.projects[1]))
 check(pOld.state == .active && pNew.state == .released, "projet : statut enregistré, ancien fichier relu")
 
+// Contrainte du jour
+var cj = Seed.initial()
+let cj0 = Clock.stampDate("2026-12-22 21:00:00")!
+func cjAt(_ s: String) -> String? { cj.dailyOblique(Clock.stampDate(s)!) }
+check(cjAt("2026-12-22 05:00:00") == cjAt("2026-12-22 23:59:00") && cjAt("2026-12-22 21:00:00") == cjAt("2026-12-23 04:59:00")
+      && cjAt("2026-12-23 04:59:00") != cjAt("2026-12-23 05:00:00"), "contrainte : fixe de 5 h à 5 h, minuit compris")
+let cjYear = (0..<365).map { cj.dailyOblique(Calendar.current.date(byAdding: .day, value: $0, to: cj0)!)! }
+check(zip(cjYear, cjYear.dropFirst()).allSatisfy { $0 != $1 } && Set(cjYear).count > 80, "contrainte : jamais deux jours de suite, \(Set(cjYear).count) cartes en un an")
+let cjT = cj.dailyOblique(cj0)!
+var cjR = cj; cjR.obliques.reverse()
+check(cjR.dailyOblique(cj0) == cjT, "contrainte : ne dépend pas de l'ordre du deck")
+check(cjT == "Fais durer la fin deux fois plus longtemps que prévu.", "contrainte : même carte à chaque lancement")
+var cjE = cj; cjE.obliques.indices.forEach { cjE.obliques[$0].active = false }
+check(cjE.dailyOblique(cj0) == nil, "contrainte : aucune carte active")
+cjE.obliques[3].active = true
+check(cjE.dailyOblique(cj0) == cjE.obliques[3].text, "contrainte : une seule carte active")
+var cjS = Session(id: 4, date: "2026-12-23"); cjS.oblique = cjT; cj.sessions = [cjS]
+check(cj.session(ofConstraint: cjT, now: Clock.stampDate("2026-12-23 01:00:00")!)?.id == 4 && cj.session(ofConstraint: cjT, now: cj0) == nil
+      && cj.session(ofConstraint: "autre", now: Clock.stampDate("2026-12-23 01:00:00")!) == nil, "contrainte : séance du jour, après minuit aussi")
+check(cj.draw().oblique == cj.dailyOblique(), "contrainte : le tirage de Ce soir la reprend")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

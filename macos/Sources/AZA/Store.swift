@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.23.0"
+    static let version = "1.24.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -155,7 +155,7 @@ final class Store: ObservableObject {
     func startLive(oblique: Bool = true) {
         guard data.live == nil else { return }
         var l = LiveSession()
-        if oblique { l.oblique = data.randomOblique() ?? "" }
+        if oblique { l.oblique = data.dailyOblique() ?? "" }
         data.live = l
     }
 
@@ -383,7 +383,7 @@ final class Store: ObservableObject {
             s.projectId = t.projectId; s.sessionType = t.sessionType
             s.linkedSession = t.id
         }
-        s.oblique = data.randomOblique() ?? ""
+        s.oblique = data.dailyOblique() ?? ""
         data.sessions.append(s)
         return s.id
     }

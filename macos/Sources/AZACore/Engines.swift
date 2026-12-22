@@ -80,7 +80,7 @@ public extension AZAData {
         var s = Session(id: -1, date: Clock.today())
         if let i { s.machines = [i.name] }
         if let t { s.effects = [t.name] }
-        return Draw(instrument: i, treatment: t, oblique: randomOblique() ?? "",
+        return Draw(instrument: i, treatment: t, oblique: dailyOblique() ?? "",
                     title: Titles.propose(1).first ?? "", take: takeName(for: s))
     }
 

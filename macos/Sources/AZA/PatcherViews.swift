@@ -659,7 +659,7 @@ struct PatchEditor: View {
         var s = Session(id: store.data.nextSessionId(), date: Clock.today())
         for (field, names) in f.gear { s[keyPath: field.keyPath] = names }
         s.signalRouting = f.routing
-        s.oblique = store.data.randomOblique() ?? ""
+        s.oblique = store.data.dailyOblique() ?? ""
         s.audioFile = store.data.takeName(for: s)
         store.data.sessions.append(s)
         if layout.sessionId == nil { layout.sessionId = s.id }

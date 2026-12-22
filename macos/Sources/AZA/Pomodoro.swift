@@ -83,22 +83,43 @@ struct PomodoroWidget: View {
     }
 }
 
-/// Bandeau « ∴ Stratégie » en tête de chaque écran.
+/// La contrainte du jour, en haut de chaque écran : la même du matin au soir.
 struct ObliqueBanner: View {
     @Environment(\.azaStyle) private var style
     @EnvironmentObject var store: Store
-    @Local private var text: String? = nil
+    @EnvironmentObject var nav: Nav
 
     var body: some View {
+        // Relue chaque minute : l'app peut rester ouverte plusieurs jours.
+        TimelineView(.periodic(from: .now, by: 60)) { ctx in
+            if let text = store.data.dailyOblique(ctx.date) { row(text, ctx.date) }
+        }
+    }
+
+    private func row(_ text: String, _ now: Date) -> some View {
         HStack(spacing: 10) {
-            Text("∴ STRATÉGIE").azaHeading(.caption2)
-            Text(text ?? "").italic().lineLimit(1).truncationMode(.tail).azaFont(.callout, mono: true)
+            Text("∴ CONTRAINTE DU JOUR").azaHeading(.caption2).fixedSize()
+            Text(text).italic().lineLimit(1).truncationMode(.tail).azaFont(.callout, mono: true).help(text)
             Spacer()
-            Button("Autre") { text = store.data.randomOblique() }.buttonStyle(.link).azaFont(.caption)
+            Group {
+                if let l = store.data.live {
+                    if l.oblique == text {
+                        Button("● En cours →") { nav.pane = .live }
+                    } else {
+                        Button("Prendre") { store.data.live?.oblique = text }
+                            .help("En faire la stratégie de la séance en cours, à la place de l'actuelle")
+                    }
+                } else if let s = store.data.session(ofConstraint: text, now: now) {
+                    Button("✓ Séance du jour →") { nav.open(session: s.id) }.help("Ouvrir « \(s.displayTitle) »")
+                } else {
+                    Button("Jouer") { store.startLive(); nav.pane = .live }
+                        .help("Démarre une séance avec cette contrainte. Elle change chaque matin à \(AZAData.dayStartsAt) h.")
+                }
+            }
+            .buttonStyle(.link).azaFont(.caption).fixedSize()
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
         .background(style.accent.opacity(0.06))
-        .onAppear { if text == nil { text = store.data.randomOblique() } }
     }
 }
 

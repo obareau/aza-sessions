@@ -1,7 +1,7 @@
 # ROADMAP — AZA
 
 > Carte des possibles : pas un backlog, pas de deadlines.
-> Mis à jour : 2026-12-22 (app native **1.23.0**)
+> Mis à jour : 2026-12-22 (app native **1.24.0**)
 
 Ce fichier dit ce qui reste ouvert et ce qui est écarté, avec la raison. Ce qui est livré est
 dans le tableau « Nouveautés » du [README](README.md) (app native) et dans le
@@ -40,7 +40,6 @@ de Spark) sont corrigés en 1.22.1.
 
 | Idée | Où ça en est |
 |---|---|
-| **Contrainte du jour** : une seule, fixe toute la journée | Le bandeau de stratégie tire au hasard à chaque ouverture |
 | **Séance ratée** : la garder sans regret, à part | Rien aujourd'hui ; une note basse ne dit pas la même chose |
 | **Couleur d'humeur, lieu** de la séance | Le Journal a déjà l'état d'esprit et le lieu, et une entrée peut être liée à une séance. À voir si ça suffit |
 | **Tap tempo** dans la fiche | Le tempo se tape au clavier. ⚠️ Un tap à la main, pas le tempo par horloge MIDI, qui est refusé |

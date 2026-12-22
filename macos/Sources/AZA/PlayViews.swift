@@ -54,7 +54,7 @@ struct TonightView: View {
             gearRow("INSTRUMENT", d.instrument)
             gearRow("TRAITEMENT", d.treatment)
             VStack(alignment: .leading, spacing: 4) {
-                Text("CONTRAINTE").azaHeading()
+                Text("CONTRAINTE DU JOUR").azaHeading()
                 Text(d.oblique).azaFont(.title3).italic()
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -211,7 +211,7 @@ struct LiveView: View {
                 Button {
                     var l = LiveSession()
                     l.mode = mode; l.intention = intention; l.projectId = project
-                    l.oblique = store.data.randomOblique() ?? ""
+                    l.oblique = store.data.dailyOblique() ?? ""
                     store.data.live = l
                 } label: { Label("Démarrer", systemImage: "record.circle") }
                     .buttonStyle(.borderedProminent)

@@ -302,7 +302,7 @@ public enum Sheets {
         b += "<div class=\"head\">∙ Enregistrement</div><div class=\"grid\" style=\"border:none;gap:6px 18px\">"
             + "<div><div class=\"lbl\">Fichier / prise</div><div class=\"wl\"></div></div>"
             + "<div><div class=\"lbl\">Timestamps</div><div class=\"wl\"></div></div></div>"
-        if let o = d.randomOblique() { b += "<div class=\"head\">∙ Stratégie AZA</div><div class=\"quote\">\(esc(o))</div>" }
+        if let o = d.dailyOblique() { b += "<div class=\"head\">∙ Stratégie AZA</div><div class=\"quote\">\(esc(o))</div>" }
         b += "<div class=\"head\">∙ Notes libres</div>" + String(repeating: "<div class=\"wl\"></div>", count: 8)
         b += footer(version)
         return page("Formulaire terrain — AZA", b)

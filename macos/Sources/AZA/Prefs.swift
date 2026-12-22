@@ -315,7 +315,7 @@ struct SettingsView: View {
                 }
                 Toggle("Titres en monospace", isOn: $prefs.monoTitles)
                 Toggle("Interface compacte", isOn: $prefs.compact)
-                Toggle("Bandeau de stratégie oblique", isOn: $prefs.obliqueBanner)
+                Toggle("Bandeau de la contrainte du jour", isOn: $prefs.obliqueBanner)
                 Toggle("AZA dans la barre de menus", isOn: $prefs.menuBar)
                     .help("Séance en cours, pomodoro, tirage du soir et journal, sans ouvrir la fenêtre ; fermer la fenêtre ne quitte plus AZA")
             } header: { Text("Texte").azaHeading() }
