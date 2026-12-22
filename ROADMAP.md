@@ -30,7 +30,7 @@ Livré et testé sur des données de démo seulement. Une vraie jam vaut mieux q
 - [ ] L'écoute enchaînée du suivi, à l'oreille : les prises de démo sont silencieuses (1.21).
 - [ ] Le menu 🔗 des jams, le lien « Jouée le… » de Spark, la fiche de rappel avec une idée (1.20, 1.22).
 - [ ] Le tap tempo en vrai rythme, à la souris et avec ⌘T (1.26) : seul le calcul est vérifié.
-- [ ] Les menus du disque (état, choix de la prise ou du fichier, retirer) et son écoute à l'oreille (1.27).
+- [ ] Le disque (1.27) : écoute à l'oreille, morceaux glissés pour changer l'ordre, fichiers déposés du Finder, menus « Ajouter » et ⋯.
 - [ ] Un récap IA complet : `qwen3.5:cloud` demande un compte (`ollama signin`), ou un modèle local.
 
 ## À corriger

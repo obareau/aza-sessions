@@ -9,44 +9,105 @@ import SwiftUI
 final class VigiePlayer: ObservableObject {
     @Published private(set) var playing: String?
     @Published private(set) var progress: Double = 0
+    @Published private(set) var paused = false
+    /// La sortie son du Mac ne répond pas (interface audio bloquée).
+    @Published private(set) var stalled = false
+    /// Numéro d'ouverture : un son ouvert trop tard est ignoré.
+    private var turn = 0
     private var players: [AVAudioPlayer] = []
     private var timer: Timer?
     /// Prises à jouer ensuite (suivi d'un morceau).
     private var queue: [VigieTake] = []
+
+    static let stalledText = "La sortie son du Mac ne répond pas. Débranche et rebranche l'interface audio, ou choisis une autre sortie dans Réglages Système › Son."
 
     func toggle(_ t: VigieTake) {
         if playing == t.id { stop() } else { play([t]) }
     }
 
     /// Joue des prises l'une après l'autre.
-    func play(_ takes: [VigieTake]) {
+    func play(_ takes: [VigieTake], at fraction: Double = 0) {
         stop()
         queue = takes
-        next()
+        next(at: fraction)
     }
 
-    private func next() {
-        halt()
-        while !queue.isEmpty { if start(queue.removeFirst()) { return } }
+    /// Passe à la prise suivante.
+    func skip() { next() }
+
+    /// Met en pause, ou reprend là où on en était.
+    func pause() {
+        guard playing != nil, !players.isEmpty else { return }
+        if paused { paused = false; launch(at: players.first?.currentTime ?? 0) }
+        else { paused = true; players.forEach { $0.pause() } }
     }
 
-    /// Faux si aucun fichier de la prise ne se lit.
-    private func start(_ t: VigieTake) -> Bool {
-        let ps = t.files.compactMap { try? AVAudioPlayer(contentsOf: $0) }
-        guard let first = ps.first else { return false }
-        ps.forEach { $0.prepareToPlay() }
+    /// Va à un endroit de la prise en cours (0…1).
+    func seek(_ fraction: Double) {
+        guard let p = players.first else { return }
+        players.forEach { $0.stop() }
+        paused = false
+        progress = min(0.999, max(0, fraction))
+        launch(at: p.duration * progress)
+    }
+
+    /// Toutes les pistes repartent ensemble de la même seconde.
+    private func launch(at seconds: Double) {
+        guard let first = players.first else { return }
         let start = first.deviceCurrentTime + 0.1
-        ps.forEach { $0.play(atTime: start) }
-        players = ps
+        for p in players where seconds < p.duration { p.currentTime = seconds; p.play(atTime: start) }
+    }
+
+    private func next(at fraction: Double = 0) {
+        halt()
+        guard !queue.isEmpty else { return }
+        start(queue.removeFirst(), at: min(0.999, max(0, fraction)))
+    }
+
+    /// Les lecteurs d'une prise, passés d'un fil à l'autre une seule fois.
+    private struct Deck: @unchecked Sendable { var players: [AVAudioPlayer] }
+
+    /// Ouvre la sortie son hors de l'interface : si l'interface audio du Mac
+    /// est bloquée, cet appel peut ne jamais revenir, et AZA gèlerait.
+    private func start(_ t: VigieTake, at fraction: Double) {
+        turn += 1
+        let mine = turn, files = t.files
+        // Essais : `AZA -audioDevice <UID>` joue sur une autre sortie.
+        let device = UserDefaults.standard.string(forKey: "audioDevice")
         playing = t.id
+        progress = fraction
+        DispatchQueue.global(qos: .userInitiated).async {
+            let ps = files.compactMap { try? AVAudioPlayer(contentsOf: $0) }
+            for p in ps {
+                if let device { p.currentDevice = device }
+                p.prepareToPlay()
+            }
+            let deck = Deck(players: ps)
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.begin(deck, turn: mine) } }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.turn == mine, self.playing != nil, self.players.isEmpty else { return }
+                self.stop()
+                self.stalled = true
+            }
+        }
+    }
+
+    private func begin(_ deck: Deck, turn mine: Int) {
+        guard turn == mine, playing != nil else { return }
+        stalled = false
+        // Aucun fichier lisible : prise suivante.
+        guard let first = deck.players.first else { next(); return }
+        players = deck.players
+        launch(at: first.duration * progress)
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, let p = self.players.first, p.duration > 0 else { return }
+                guard let self, !self.paused, let p = self.players.first, p.duration > 0 else { return }
                 if !self.players.contains(where: \.isPlaying) && p.currentTime == 0 { self.next(); return }
                 self.progress = p.currentTime / p.duration
             }
         }
-        return true
     }
 
     func stop() {
@@ -55,9 +116,12 @@ final class VigiePlayer: ObservableObject {
     }
 
     private func halt() {
+        turn += 1
+        stalled = false
         players.forEach { $0.stop() }
         players = []
         playing = nil
+        paused = false
         progress = 0
         timer?.invalidate(); timer = nil
     }
@@ -82,6 +146,7 @@ struct VigieTakesView: View {
                         .azaFont(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(takes) { t in row(t) }
+                if player.stalled { Text(VigiePlayer.stalledText).azaFont(.caption).foregroundStyle(.orange) }
                 ForEach(VigieLink.detachable(session), id: \.self) { k in
                     HStack {
                         Text("Jam rattachée : " + k.replacingOccurrences(of: "|", with: " · "))

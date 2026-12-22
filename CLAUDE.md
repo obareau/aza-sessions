@@ -232,6 +232,13 @@ horloge MIDI (refusé). L'heure vient de l'événement (`NSEvent.timestamp`). Un
 **Le disque** (1.27.0, `Disc.swift`, `DiscView`) : `Project.tracks`, dans l'ordre. Un morceau joue son
 `file` s'il en a un, sinon la prise `takeId`, sinon la dernière prise ★, sinon la dernière. AZA ne
 copie aucun fichier audio. Supprimer une séance garde le morceau (`removeSession`).
+Écran à part (`Pane.disc`), choix du projet par `nav.disc`. `DiscGroove` (testé) place les anneaux et
+l'aiguille ; `Waveform.shape` lit de courts extraits, jamais le fichier entier. Dans `VinylView`, les
+sillons sont `Equatable` et tournent sans être redessinés : ne rien y faire dépendre de `progress`.
+
+⚠️ **Ouvrir le son hors du fil principal** (`VigiePlayer.start`) : `prepareToPlay` ne revient jamais si
+l'interface audio du Mac est bloquée (vu le 2026-12-22 avec une Audient iD4). Essais sur une autre
+sortie : `-audioDevice BuiltInSpeakerDevice`.
 
 ⚠️ **Hauteurs dans un `Form`** : une vue étirable (`TextEditor`, forme sans hauteur) prend celle des
 autres lignes, qui se tassent ou se chevauchent. Texte long : `MultiLine`, dont la hauteur vient d'un

@@ -1073,5 +1073,30 @@ let dqJ = try JSONDecoder().decode(AZAData.self, from: JSONEncoder().encode(dq))
 let dqO = try JSONDecoder().decode(Project.self, from: Data(#"{"id": 1, "title": "x"}"#.utf8))
 check(dqJ == dq && dqO.tracks.isEmpty, "disque : JSON, et projet d'avant la 1.27")
 
+// Le vinyle
+let vr = DiscGroove.rings([60, 180, nil])
+check(vr.count == 3 && vr[0].lowerBound == 0 && abs(vr[2].upperBound - 1) < 1e-9 && vr[1].lowerBound == vr[0].upperBound, "vinyle : les morceaux couvrent tout le disque")
+check(abs((vr[1].upperBound - vr[1].lowerBound) / vr[0].upperBound - 3) < 1e-9 && vr[2].upperBound > vr[2].lowerBound, "vinyle : largeur selon la durée, bande mince sans son")
+check(DiscGroove.rings([]).isEmpty && DiscGroove.rings([nil, nil]).count == 2 && DiscGroove.hit(-0.1, vr) == nil && DiscGroove.hit(1.2, vr) == nil, "vinyle : disque vide, aiguille hors du disque")
+let vh = DiscGroove.hit(DiscGroove.position(1, 0.25, vr)!, vr)
+check(vh?.index == 1 && abs((vh?.progress ?? 0) - 0.25) < 1e-9, "vinyle : aiguille et position se répondent")
+func vWav(_ name: String, _ level: (Int) -> Double) -> URL {
+    let n = 48000; var d = Data()
+    func u32(_ v: Int) { withUnsafeBytes(of: UInt32(v).littleEndian) { d.append(contentsOf: $0) } }
+    func u16(_ v: Int) { withUnsafeBytes(of: UInt16(truncatingIfNeeded: v).littleEndian) { d.append(contentsOf: $0) } }
+    d.append(contentsOf: Array("RIFF".utf8)); u32(36 + n * 2); d.append(contentsOf: Array("WAVEfmt ".utf8))
+    u32(16); u16(1); u16(1); u32(24000); u32(48000); u16(2); u16(16); d.append(contentsOf: Array("data".utf8)); u32(n * 2)
+    for i in 0..<n { u16(Int(level(i) * 20000) * (i % 40 < 20 ? 1 : -1)) }
+    let u = work.appendingPathComponent(name); try? d.write(to: u); return u
+}
+let vShape = Waveform.shape([vWav("v1.wav") { $0 < 24000 ? 0.25 : 1 }], count: 100)
+check(vShape.count == 100 && abs(vShape[10] - 0.25) < 0.02 && abs(vShape[90] - 1) < 0.02, "vinyle : la forme suit le son")
+check(Waveform.shape([vWav("v2.wav") { _ in 0 }], count: 10) == [Float](repeating: 0, count: 10) && Waveform.shape([work.appendingPathComponent("rien.wav")]).isEmpty, "vinyle : silence plat, fichier absent vide")
+var vp = Project(id: 5, title: "V"), vsess: [Session] = []
+for (i, n) in [5, 2, 4].enumerated() { var s = Session(id: i + 1, date: "2026-12-0\(3 - i)"); s.projectId = 5; s.rating = n; vsess.append(s) }
+check(vp.discCandidates(vsess).map(\.id) == [3, 1] && vp.discCandidates([vsess[1]]).map(\.id) == [2], "vinyle : meilleures séances, sinon toutes")
+vp.tracks = [DiscTrack(id: 1)]; vp.tracks[0].status = DiscTrack.State.rough.next.next.rawValue
+check(vp.readyTracks == 1 && vp.tracks[0].state.next == .rough, "vinyle : états en boucle")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

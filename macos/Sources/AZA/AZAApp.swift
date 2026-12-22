@@ -10,6 +10,8 @@ final class Nav: ObservableObject {
     @Published var pane: Pane = .sessions
     @Published var session: Int?
     @Published var gear: Int?
+    /// Projet dont on regarde le disque.
+    @Published var disc: Int?
     @Published var printJob: PrintJob?
     @Published var patch: Int?
     @Published var diary: Int?
@@ -74,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 enum Pane: String, CaseIterable, Identifiable {
     case diary
     case tonight, live, spark
-    case sessions, projects, takes, stats
+    case sessions, projects, disc, takes, stats
     case catalogue, facades, presets, patcher, sysex
     case lore, influences, obliques, tracks, inspirations, samples, mirack, wishlist
     var id: String { rawValue }
@@ -82,7 +84,7 @@ enum Pane: String, CaseIterable, Identifiable {
     static let groups: [(String, [Pane])] = [
         ("Écrire", [.diary]),
         ("Jouer", [.tonight, .live, .spark]),
-        ("Séances", [.sessions, .projects, .takes, .stats]),
+        ("Séances", [.sessions, .projects, .disc, .takes, .stats]),
         ("Matériel", [.catalogue, .patcher, .facades, .presets, .sysex, .wishlist]),
         ("Références", [.lore, .influences, .obliques, .tracks, .inspirations, .samples, .mirack]),
     ]
@@ -95,6 +97,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .spark: "Spark"
         case .sessions: "Séances"
         case .projects: "Projets"
+        case .disc: "Disque"
         case .takes: "Prises"
         case .stats: "Statistiques"
         case .catalogue: "Catalogue"
@@ -120,6 +123,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .spark: "sparkles"
         case .sessions: "waveform"
         case .projects: "folder"
+        case .disc: "opticaldisc"
         case .takes: "recordingtape"
         case .stats: "chart.bar"
         case .catalogue: "pianokeys"
@@ -229,6 +233,7 @@ struct ContentView: View {
         case .spark: SparkView()
         case .sessions: SessionsView(selection: $nav.session)
         case .projects: ProjectsView(openSession: { nav.open(session: $0) })
+        case .disc: DiscPane()
         case .takes: TakesView()
         case .stats: StatsView()
         case .catalogue: CatalogueView()

@@ -42,7 +42,7 @@ struct ProjectEditor: View {
                 }
             } header: { Text("BILAN").azaHeading() }
 
-            DiscView(project: $project, openSession: openSession).id(project.id)
+            DiscSummary(project: project)
 
             // Un seul mois ne montre aucune évolution.
             if sum.monthly.count > 1 && sum.minutes > 0 {
