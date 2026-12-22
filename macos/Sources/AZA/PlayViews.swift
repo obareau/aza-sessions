@@ -243,6 +243,7 @@ struct LiveView: View {
                         Text("depuis \(String(live.wrappedValue.startedAt.suffix(8).prefix(5)))").foregroundStyle(.secondary)
                     }
                 }
+                SparkOrigins(ids: live.sparks)
                 if let id = live.wrappedValue.linkedSession, let old = store.data.sessions.first(where: { $0.id == id }) {
                     HStack {
                         Text("Reprise de « \(old.displayTitle) »").lineLimit(1)
@@ -307,7 +308,27 @@ struct LiveView: View {
 
 // MARK: - Spark
 
+/// Les idées dont une séance est née, avec de quoi en retirer une.
+struct SparkOrigins: View {
+    @Binding var ids: [String]
+
+    var body: some View {
+        ForEach(ids, id: \.self) { id in
+            let p = Spark.parts(id)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Spark · \(p.kind)").azaFont(.caption).foregroundStyle(.secondary).fixedSize()
+                Text(p.text).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                Button { ids.removeAll { $0 == id } } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Retirer cette idée")
+                    .help("Oublier que la séance vient de cette idée. Le matériel ne change pas.")
+            }
+        }
+    }
+}
+
 struct SparkView: View {
+    @EnvironmentObject var nav: Nav
     @EnvironmentObject var store: Store
     @EnvironmentObject var prefs: Prefs
     @Local private var items: [Spark] = []
@@ -323,6 +344,7 @@ struct SparkView: View {
                     Text(s.kind.uppercased()).azaHeading()
                     Text(s.text).azaFont(.title, mono: true).multilineTextAlignment(.center).frame(maxWidth: 640)
                     if !s.sub.isEmpty { Text(s.sub).foregroundStyle(.secondary) }
+                    actions(s)
                     Button("Suivante  ␣") { index += 1; if index % items.count == 0 { items = store.data.sparks() } }
                         .keyboardShortcut(.space, modifiers: [])
                 }
@@ -335,6 +357,8 @@ struct SparkView: View {
                                 HStack { Text(s.icon); Text(s.kind.uppercased()).azaHeading(.caption2) }
                                 Text(s.text).azaFont(.title3)
                                 if !s.sub.isEmpty { Text(s.sub).foregroundStyle(.secondary).azaFont(.caption) }
+                                Spacer(minLength: 4)
+                                actions(s)
                             }
                             .padding(14)
                             .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
@@ -356,5 +380,25 @@ struct SparkView: View {
             Toggle(isOn: $focus) { Label("Focus", systemImage: "scope") }.help("Une suggestion à la fois")
         }
         .onAppear { if items.isEmpty { items = store.data.sparks() } }
+    }
+
+    private func actions(_ s: Spark) -> some View {
+        HStack(spacing: 10) {
+            if store.data.live?.sparks.contains(s.id) == true {
+                Button("✓ Dans la séance en cours →") { nav.pane = .live }.buttonStyle(.link)
+            } else if store.data.live != nil {
+                Button("Ajouter à la séance") { store.play(s) }
+                    .help("L'ajoute à la séance en cours, sans effacer son matériel ni ses notes")
+            } else {
+                Button("Démarrer une séance") { store.play(s); nav.pane = .live }
+                    .help("Démarre une séance à partir de cette idée")
+            }
+            if let old = store.data.lastPlayed(s.id) {
+                Button("Jouée le \(old.date) →") { nav.open(session: old.id) }
+                    .buttonStyle(.link).lineLimit(1).help("Ouvrir « \(old.displayTitle) »")
+            }
+        }
+        .azaFont(.caption)
+        .frame(height: 22) // même hauteur en bouton et en lien : les cartes ne bougent pas
     }
 }

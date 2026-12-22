@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.21.0"
+    static let version = "1.22.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -169,6 +169,7 @@ final class Store: ObservableObject {
         s.plugins = l.plugins; s.mode = l.mode; s.intention = l.intention; s.oblique = l.oblique
         s.projectId = l.projectId; s.comments = l.notes
         data.linkResumed(&s, from: l)
+        data.keepSparks(&s, from: l)
         s.audioFile = data.takeName(for: s)
         data.sessions.append(s)
         data.live = nil
@@ -407,6 +408,13 @@ final class Store: ObservableObject {
         var d = data
         d.removeSession(id)
         data = d
+    }
+
+    /// Joue une idée de Spark : l'ajoute à la séance en cours, ou en démarre une.
+    func play(_ s: Spark) {
+        var l = data.live ?? LiveSession()
+        l.add(s)
+        data.live = l
     }
 
     /// Démarre une séance en direct qui reprend `s`. Faux si on garde celle en cours.

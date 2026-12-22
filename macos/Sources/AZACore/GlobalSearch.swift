@@ -89,7 +89,7 @@ public extension AZAData {
             consider(.session, String(s.id), title: s.displayTitle,
                      subtitle: [s.date, s.mode, project(s.projectId)?.title ?? ""].filter { !$0.isEmpty }.joined(separator: " · "),
                      fields: [s.date, s.mode, s.intention, s.audioFile, s.tempo, s.tonality, s.patches, s.signalRouting,
-                              s.loreLink, s.oblique, s.microfreakAlgo] + s.allGear + s.tags + s.influences + s.character,
+                              s.loreLink, s.oblique, s.microfreakAlgo] + s.allGear + s.tags + s.influences + s.character + s.sparks,
                      body: [s.comments, s.recapClaude].filter { !$0.isEmpty }.joined(separator: " — "), date: s.date)
         }
         for e in diary {

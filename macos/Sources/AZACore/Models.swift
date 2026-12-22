@@ -101,6 +101,8 @@ public struct Session: Codable, Identifiable, Hashable, Sendable {
     /// Jams Vigie rattachées à la main (`VigieLink.key`), en plus de celles
     /// que l'identifiant ou le nom de prise relient déjà.
     public var vigieJams: [String] = []
+    /// Idées de Spark dont la séance est née (`Spark.id`).
+    public var sparks: [String] = []
     public var createdAt: String
 
     public init(id: Int, date: String, createdAt: String = Clock.stamp()) {
@@ -114,7 +116,7 @@ public struct Session: Codable, Identifiable, Hashable, Sendable {
         case machines, effects, daws, synthsIOS, ipad, zynthian, plugins, patches, audioFile
         case timestamps, rating, tags, character, loreLink, toRework, releasePotential
         case tempo, tonality, signalRouting, microfreakAlgo, linkedSession, influences
-        case oblique, comments, recapClaude, projectId, createdAt, vigieJams
+        case oblique, comments, recapClaude, projectId, createdAt, vigieJams, sparks
     }
 
     public init(from d: Decoder) throws {
@@ -135,7 +137,7 @@ public struct Session: Codable, Identifiable, Hashable, Sendable {
         microfreakAlgo = c.v(.microfreakAlgo, ""); linkedSession = c.v(.linkedSession, nil)
         influences = c.v(.influences, []); oblique = c.v(.oblique, ""); comments = c.v(.comments, "")
         recapClaude = c.v(.recapClaude, ""); projectId = c.v(.projectId, nil)
-        vigieJams = c.v(.vigieJams, [])
+        vigieJams = c.v(.vigieJams, []); sparks = c.v(.sparks, [])
     }
 
     /// Titre affiché : le titre saisi, sinon la date et le mode.

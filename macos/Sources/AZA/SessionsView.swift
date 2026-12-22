@@ -32,7 +32,7 @@ struct SessionsView: View {
         let q = query.lowercased().trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return true }
         var parts: [String] = [s.title, s.date, s.mode, s.intention, s.comments, s.patches, s.audioFile,
-                               s.signalRouting, s.loreLink, s.oblique, s.tempo, s.tonality, s.recapClaude]
+                               s.signalRouting, s.loreLink, s.oblique, s.tempo, s.tonality, s.recapClaude] + s.sparks
         parts += s.tags
         parts += s.allGear
         parts += s.influences
@@ -310,6 +310,7 @@ struct SessionEditor: View {
                         Image(systemName: "dice")
                     }.help("Tirer une autre stratégie")
                 }
+                SparkOrigins(ids: $session.sparks)
                 Picker("Séance liée", selection: $session.linkedSession) {
                     Text("Aucune").tag(Int?.none)
                     // Sans ses propres suites : le lien ferait une boucle.

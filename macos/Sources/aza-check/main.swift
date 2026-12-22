@@ -911,5 +911,27 @@ var hi = found; hi.indices.forEach { hi[$0].star = false }
 check(VigieLink.highlights(hi).map(\.id) == [hi.last!.id] && VigieLink.highlights(found).count == 3 && VigieLink.highlights([]).isEmpty,
       "suivi : prises ★, sinon la dernière")
 
+// Spark ↔ séance
+func spk(_ k: String, _ t: String, _ u: Spark.Setup) -> Spark { Spark(icon: "", kind: k, text: t, sub: "", setup: u) }
+var skl = LiveSession(); skl.machines = ["NTS-1"]; skl.notes = "déjà là"; skl.intention = "Live"
+for s in [spk("M", "MicroFreak", .machine), spk("M2", "NTS-1", .machine), spk("E", "Smartbox", .effect), spk("S", "Drambo", .synthIOS), spk("I", "Exploration", .intention),
+          spk("C", "Sale", .character), spk("O", "Commence par la fin.", .oblique), spk("Idée en vrac", "a|b", .none), spk("M", "MicroFreak", .machine)] { skl.add(s) }
+check(skl.machines == ["NTS-1", "MicroFreak"] && skl.effects == ["Smartbox"] && skl.synthsIOS == ["Drambo"] && skl.intention == "Exploration"
+      && skl.character == ["Sale"] && skl.oblique == "Commence par la fin." && skl.notes == "déjà là" && skl.sparks.count == 8, "spark : une idée prépare la séance sans rien effacer")
+check(Spark.parts("Idée en vrac|a|b") == ("Idée en vrac", "a|b") && Spark.parts("seul").text == "seul", "spark : type et texte retrouvés")
+var skNo = skl; skNo.sparks.removeAll { $0 == "C|Sale" }; var skNoS = Session(id: 1, date: "2026-12-01"); AZAData().keepSparks(&skNoS, from: skNo)
+check(skNoS.character.isEmpty && skNoS.sparks.count == 7, "spark : idée retirée, son caractère aussi")
+var skd = Seed.initial(); skd.inspirations = (1...6).map { Inspiration(id: $0, content: "Idée \($0)") }
+var sks = Session(id: 1, date: "2026-12-01"); skd.keepSparks(&sks, from: skl); skd.sessions = [sks]
+check(sks.sparks == skl.sparks && sks.character == ["Sale"] && skd.lastPlayed("M|MicroFreak")?.id == 1 && skd.lastPlayed("M|Autre") == nil, "spark : la séance garde ses idées")
+skd.sessions[0].sparks = (1...5).map { "Idée en vrac|Idée \($0)" }
+check((0..<30).allSatisfy { _ in skd.sparks().filter { $0.kind == "Idée en vrac" }.map(\.text).contains("Idée 6") }, "spark : une idée jamais jouée passe devant")
+skd.live = skl
+let skr = try! JSONDecoder().decode(AZAData.self, from: JSONEncoder().encode(skd))
+check(skr.live?.sparks == skl.sparks && skr.live?.character == ["Sale"] && skr.sessions[0].sparks.count == 5, "spark : enregistré et relu")
+let skOld = try! JSONDecoder().decode(LiveSession.self, from: Data("{\"startedAt\":\"2026-12-01 20:00:00\"}".utf8))
+check(skOld.sparks.isEmpty && skOld.character.isEmpty, "spark : ancien fichier relu")
+check(skd.sparks().first { $0.kind == "Stratégie AZA" }?.setup == .oblique, "spark : stratégie jouable")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

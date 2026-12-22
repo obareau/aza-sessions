@@ -217,11 +217,14 @@ public struct LiveSession: Codable, Hashable, Sendable {
     public var projectId: Int?
     /// La séance que celle-ci reprend (« Reprendre » dans Ce soir).
     public var linkedSession: Int?
+    /// Idées de Spark à l'origine de la séance, et le caractère qu'elles visent.
+    public var sparks: [String] = []
+    public var character: [String] = []
 
     public init(startedAt: String = Clock.stamp()) { self.startedAt = startedAt }
     enum CodingKeys: String, CodingKey {
         case startedAt, notes, machines, effects, daws, synthsIOS, plugins, mode, intention, oblique, projectId
-        case linkedSession
+        case linkedSession, sparks, character
     }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -231,6 +234,7 @@ public struct LiveSession: Codable, Hashable, Sendable {
         mode = c.v(.mode, ""); intention = c.v(.intention, ""); oblique = c.v(.oblique, "")
         projectId = c.v(.projectId, nil)
         linkedSession = c.v(.linkedSession, nil)
+        sparks = c.v(.sparks, []); character = c.v(.character, [])
     }
 
     public var startDate: Date? { Clock.stampFormat.date(from: startedAt) }

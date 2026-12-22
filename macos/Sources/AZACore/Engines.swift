@@ -215,6 +215,11 @@ public struct Spark: Identifiable, Hashable, Sendable {
     public let kind: String
     public let text: String
     public let sub: String
+    public var setup: Setup = .none
+
+    public init(icon: String, kind: String, text: String, sub: String, setup: Setup = .none) {
+        self.icon = icon; self.kind = kind; self.text = text; self.sub = sub; self.setup = setup
+    }
 }
 
 public extension AZAData {
@@ -230,44 +235,49 @@ public extension AZAData {
         func pl(_ n: Int) -> String { n > 1 ? "s" : "" }
         if total >= 3 {
             let threshold = max(1, Double(total) * 0.25)
-            for (kp, icon, kind) in [(\Session.machines, "⚙", "Machine sous-utilisée"),
-                                     (\Session.effects, "~", "Effet hardware oublié"),
-                                     (\Session.synthsIOS, "📱", "Synthé iOS à explorer")] {
+            for (kp, icon, kind, setup) in [(\Session.machines, "⚙", "Machine sous-utilisée", Spark.Setup.machine),
+                                     (\Session.effects, "~", "Effet hardware oublié", .effect),
+                                     (\Session.synthsIOS, "📱", "Synthé iOS à explorer", .synthIOS)] {
                 let u = usage(kp)
                 if let pick = u.filter({ Double($0.value) < threshold }).keys.randomElement() {
                     out.append(Spark(icon: icon, kind: kind, text: pick,
-                                     sub: "Utilisé\(kp == \Session.machines ? "e" : "") dans \(u[pick]!) session\(pl(u[pick]!)) sur \(total)"))
+                                     sub: "Utilisé\(kp == \Session.machines ? "e" : "") dans \(u[pick]!) session\(pl(u[pick]!)) sur \(total)", setup: setup))
                 }
             }
             let usedI = Set(sessions.map(\.intention))
             if let i = Vocab.intentions.filter({ !usedI.contains($0) }).randomElement() {
                 out.append(Spark(icon: "◎", kind: "Intention jamais explorée", text: i,
-                                 sub: "Tu n'as jamais enregistré de session avec cette intention"))
+                                 sub: "Tu n'as jamais enregistré de session avec cette intention", setup: .intention))
             }
             let usedC = Set(sessions.flatMap(\.character))
             if let c = Vocab.characters.filter({ !usedC.contains($0) }).randomElement() {
                 out.append(Spark(icon: "◈", kind: "Caractère sonore inexploré", text: c,
-                                 sub: "Aucune session avec ce caractère dans ta base"))
+                                 sub: "Aucune session avec ce caractère dans ta base", setup: .character))
             }
+        }
+        // Ce qui n'a encore donné aucune séance passe devant.
+        let played = Set(sessions.flatMap(\.sparks))
+        func fresh(_ xs: [Spark], _ n: Int) -> ArraySlice<Spark> {
+            let r = xs.shuffled()
+            return (r.filter { !played.contains($0.id) } + r.filter { played.contains($0.id) }).prefix(n)
         }
         for m in mirack.filter({ !$0.mastered }).shuffled().prefix(2) {
             out.append(Spark(icon: "⬡", kind: "Module MiRack à maîtriser", text: m.name,
                              sub: m.category.isEmpty ? "Module non classifié" : m.category))
         }
-        for i in inspirations.filter({ $0.type == "Idée" }).shuffled().prefix(2) {
-            out.append(Spark(icon: "💡", kind: "Idée en vrac", text: i.content,
-                             sub: i.source.isEmpty ? "Pioche dans tes idées" : i.source))
-        }
-        if let i = inspirations.filter({ $0.type != "Idée" }).randomElement() {
-            out.append(Spark(icon: "∴", kind: "Inspiration — \(i.type)", text: "« \(i.content) »", sub: i.source))
-        }
+        out += fresh(inspirations.filter { $0.type == "Idée" }.map {
+            Spark(icon: "💡", kind: "Idée en vrac", text: $0.content, sub: $0.source.isEmpty ? "Pioche dans tes idées" : $0.source)
+        }, 2)
+        out += fresh(inspirations.filter { $0.type != "Idée" }.map {
+            Spark(icon: "∴", kind: "Inspiration — \($0.type)", text: "« \($0.content) »", sub: $0.source)
+        }, 1)
         if let t = tracks.randomElement() {
             out.append(Spark(icon: "♪", kind: "Réécoute ce morceau",
                              text: t.title + (t.artist.isEmpty ? "" : " — \(t.artist)"),
                              sub: t.notes.isEmpty ? t.tags : t.notes))
         }
         if let o = randomOblique() {
-            out.append(Spark(icon: "∴", kind: "Stratégie AZA", text: o, sub: "Laisse la machine te guider"))
+            out.append(Spark(icon: "∴", kind: "Stratégie AZA", text: o, sub: "Laisse la machine te guider", setup: .oblique))
         }
         return out.shuffled()
     }

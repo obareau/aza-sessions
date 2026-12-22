@@ -127,6 +127,9 @@ public enum Sheets {
         b += cell("Tags", list(s.tags)) + cell("Influences", list(s.influences))
         b += cell("Lien lore", s.loreLink) + cell("Statut", flags.joined(separator: " · "))
         b += "</div>"
+        for (k, t) in s.sparks.map(Spark.parts) where t != s.oblique {
+            b += "<div class=\"head\">∙ Spark — \(esc(k))</div><div class=\"quote\">\(esc(t))</div>"
+        }
         if !s.oblique.isEmpty { b += "<div class=\"head\">∙ Stratégie AZA</div><div class=\"quote\">\(esc(s.oblique))</div>" }
         b += "<div class=\"head\">∙ Notes libres</div><div class=\"val\">\(s.comments.isEmpty ? "<span class=\"empty\">—</span>" : esc(s.comments))</div>"
         if !s.recapClaude.isEmpty { b += "<div class=\"head\">∙ Récap</div><div class=\"val\">\(esc(s.recapClaude))</div>" }

@@ -165,6 +165,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.22.0** | **Spark ↔ séance** : une idée démarre une séance (matériel, intention, caractère ou stratégie déjà en place) ou rejoint celle en cours ; la séance garde l'idée dont elle est née, et Spark montre quand une idée a déjà été jouée. |
 | **1.21.0** | **Suivi du morceau** : la fiche d'une séance liée à d'autres montre toute la suite, de la première jam à la dernière reprise, avec l'écoute des prises Vigie dans l'ordre et « Reprendre la dernière ». |
 | **1.20.0** | **Jams Vigie** : rattacher une jam à une séance déjà créée (et la détacher), matériel coché quand une piste porte son nom, et une jam qui passe minuit reste une seule jam. |
 | **1.19.0** | **Reprendre**, en tête de Ce soir : une séance à retravailler, un potentiel release ou une prise ★ de Vigie, à écouter et à relancer en direct avec le même matériel, liée à l'originale. |
