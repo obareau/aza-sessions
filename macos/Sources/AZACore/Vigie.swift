@@ -24,6 +24,32 @@ public struct VigieTake: Identifiable, Hashable, Sendable {
     public var sheet: URL
 }
 
+/// Une jam enregistrée dans Vigie sans séance AZA : les prises d'un même nom
+/// de session et d'un même jour, les plus anciennes d'abord.
+public struct VigieJam: Identifiable, Hashable, Sendable {
+    public var session: String
+    public var day: String
+    public var takes: [VigieTake]
+    public var id: String { "\(day)|\(VigieLink.clean(session))" }
+
+    /// Temps passé à jouer, en minutes : du début de la première prise à la
+    /// fin de la dernière, sans les coupures de plus d'une heure.
+    public var minutes: Int {
+        var total = 0.0
+        var end: Date?
+        for t in takes.sorted(by: { $0.date < $1.date }) {
+            let stop = t.date.addingTimeInterval(t.seconds)
+            guard let e = end else { total += t.seconds; end = stop; continue }
+            if t.date.timeIntervalSince(e) > 3600 { total += t.seconds }
+            else { total += max(0, stop.timeIntervalSince(e)) }
+            end = max(e, stop)
+        }
+        return max(1, Int((total / 60).rounded()))
+    }
+
+    public var stars: Int { takes.filter(\.star).count }
+}
+
 public enum VigieLink {
     /// Réglages de Vigie (lecture seule) : on y prend le dossier des prises.
     public static var settingsURL: URL {
@@ -33,6 +59,10 @@ public enum VigieLink {
     /// Le dossier des prises de Vigie ; nil si Vigie n'a jamais servi sur ce Mac.
     public static func baseFolder() -> URL? {
         let fm = FileManager.default
+        // Essais : `AZA -vigieFolder <dossier>` lit un autre dossier de prises (démo).
+        if let p = UserDefaults.standard.string(forKey: "vigieFolder"), !p.isEmpty {
+            return URL(fileURLWithPath: (p as NSString).expandingTildeInPath, isDirectory: true)
+        }
         if let data = try? Data(contentsOf: settingsURL),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let p = obj["baseFolder"] as? String, !p.isEmpty {
@@ -89,6 +119,41 @@ public enum VigieLink {
             }
         }
         return out.values.sorted { $0.date < $1.date }
+    }
+
+    /// Les jams qui n'ont pas de séance, les plus récentes d'abord. Même règle
+    /// que `takes(for:base:)`, dans l'autre sens : une prise a une séance si sa
+    /// fiche en porte l'identifiant, ou si une séance du même jour a son nom.
+    public static func orphanJams(sessions: [Session], base: URL) -> [VigieJam] {
+        guard let it = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil,
+                                                      options: [.skipsHiddenFiles]) else { return [] }
+        var claimed = Set<String>()
+        for s in sessions {
+            for n in names(for: s) { claimed.insert("\(s.date.prefix(10))|\(clean(n))") }
+        }
+        var jams: [String: [String: VigieTake]] = [:]
+        for case let u as URL in it where u.lastPathComponent.hasSuffix(".vigie.json") {
+            guard let t = read(u), t.aza == nil, t.date != .distantPast else { continue }
+            let key = "\(localDay(t.date))|\(clean(t.session))"
+            if !claimed.contains(key) { jams[key, default: [:]][t.id] = t }
+        }
+        return jams.values.map { byId in
+            let takes = byId.values.sorted { $0.date < $1.date }
+            return VigieJam(session: takes[0].session, day: localDay(takes[0].date), takes: takes)
+        }
+        .sorted { ($0.takes[0].date, $0.id) > ($1.takes[0].date, $1.id) }
+    }
+
+    /// La séance d'une jam : jour, durée, nom de prise et repères. Le nom de
+    /// prise est ce qui relie ensuite les prises à la séance ; le reste (note,
+    /// énergie, matériel, titre) n'est pas deviné.
+    public static func session(from jam: VigieJam, id: Int) -> Session {
+        var s = Session(id: id, date: jam.day)
+        s.durationMin = jam.minutes
+        s.audioFile = jam.session.contains("/") ? clean(jam.session) : jam.session.trimmingCharacters(in: .whitespaces)
+        if s.audioFile.isEmpty { s.audioFile = clean(jam.session) }
+        s.timestamps = mergeTimestamps("", timestampLines(jam.takes)).text
+        return s
     }
 
     /// Lit une fiche de prise ; nil si elle est illisible ou si ses fichiers

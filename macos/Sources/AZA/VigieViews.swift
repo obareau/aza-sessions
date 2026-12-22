@@ -97,7 +97,7 @@ struct VigieTakesView: View {
     /// Dossier de Vigie, relu au plus toutes les 10 s (la vue est recréée à
     /// chaque frappe dans la fiche).
     private static var cache: (at: Date, url: URL?)?
-    private static func base() -> URL? {
+    static func base() -> URL? {
         if let c = cache, Date().timeIntervalSince(c.at) < 10 { return c.url }
         let u = VigieLink.baseFolder()
         cache = (Date(), u)

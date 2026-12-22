@@ -779,5 +779,38 @@ check(crNames == ["session_20261213_7_vigie-1", "session_20261213_7_vigie-2"]
 check((try? VigieLink.copyReports([cr1], to: crVault, sessionFile: "session_20261213_7.md")) == ["session_20261213_7_vigie"],
       "vigie : un seul compte rendu, nom sans numéro")
 
+// Jams sans séance → séance créée depuis la jam
+let jBase = work.appendingPathComponent("vigie-jams", isDirectory: true)
+func jamSheet(_ session: String, _ id: String, _ date: Date, seconds: Double = 600, aza: Int? = nil) {
+    let day = VigieLink.localDay(date)
+    let dir = jBase.appendingPathComponent(VigieLink.clean(session)).appendingPathComponent(day)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    FileManager.default.createFile(atPath: dir.appendingPathComponent("\(id).wav").path, contents: Data([0]))
+    var o: [String: Any] = ["id": id, "date": isoF.string(from: date), "session": session, "stem": id, "files": ["\(id).wav"],
+                            "labels": ["T01"], "seconds": seconds, "markers": id == "J1" ? [41.0] : [], "star": id == "J2"]
+    if let aza { o["aza"] = aza }
+    try? JSONSerialization.data(withJSONObject: o).write(to: dir.appendingPathComponent("\(id).vigie.json"))
+}
+check(VigieLink.orphanJams(sessions: [], base: work.appendingPathComponent("absent")).isEmpty, "jams : pas de dossier, rien")
+jamSheet("Jam du soir", "J1", noon)                                   // 12:00 → 12:10
+jamSheet("Jam du soir", "J2", noon.addingTimeInterval(1200))          // 12:20 → 12:30 : 30 min avec la pause
+jamSheet("Jam du soir", "J3", noon.addingTimeInterval(5 * 3600))      // 17:00 → 17:10 : coupure non comptée
+jamSheet("Jam du soir", "J4", noon.addingTimeInterval(86400))         // le lendemain : une autre jam
+jamSheet("MFSBX_1", "J5", noon, aza: 7)                               // liée à une séance
+jamSheet("a/b", "J6", noon.addingTimeInterval(-86400))                // nom à nettoyer
+let jams = VigieLink.orphanJams(sessions: [], base: jBase)
+check(jams.map { $0.takes.map(\.id) } == [["J4"], ["J1", "J2", "J3"], ["J6"]], "jams : groupées par nom et par jour, récentes d'abord")
+check(jams.count > 1 && jams[1].minutes == 40 && jams[1].stars == 1, "jams : durée sans la longue coupure")
+if jams.count == 3 {
+    let js = VigieLink.session(from: jams[1], id: 21)
+    check(js.id == 21 && js.date == "2026-12-13" && js.durationMin == 40 && js.audioFile == "Jam du soir"
+          && js.timestamps == "Vigie 12:00:00 : ◆1 0:41" && js.rating == nil && js.energyLevel == nil && js.title.isEmpty,
+          "jams : séance préremplie, rien de deviné")
+    check(VigieLink.takes(for: js, base: jBase).map(\.id) == ["J1", "J2", "J3"], "jams : la séance créée retrouve ses prises")
+    check(VigieLink.orphanJams(sessions: [js], base: jBase).map(\.day) == ["2026-12-14", "2026-12-12"], "jams : une fois créée, elle sort de la liste")
+    let slash = VigieLink.session(from: jams[2], id: 22)
+    check(slash.audioFile == "a-b" && VigieLink.takes(for: slash, base: jBase).map(\.id) == ["J6"], "jams : nom avec « / » relié aussi")
+}
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

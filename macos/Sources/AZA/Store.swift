@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.17.1"
+    static let version = "1.18.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -382,6 +382,15 @@ final class Store: ObservableObject {
             s.linkedSession = t.id
         }
         s.oblique = data.randomOblique() ?? ""
+        data.sessions.append(s)
+        return s.id
+    }
+
+    /// Séance d'une jam déjà jouée dans Vigie (jour, durée, nom de prise, repères).
+    /// Pas d'oblique tirée au sort : la jam est passée.
+    @discardableResult
+    func newSession(jam: VigieJam) -> Int {
+        let s = VigieLink.session(from: jam, id: data.nextSessionId())
         data.sessions.append(s)
         return s.id
     }

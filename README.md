@@ -59,6 +59,11 @@ joues sur ton interface audio, piste par piste. Les deux apps se répondent par 
    jam »). Le bouton **Compte rendu** de la fiche l'ouvre, et écrire la séance dans le vault Obsidian
    la recopie à côté de la note de séance, intégrée sous « Compte rendu de jam (Vigie) ».
 
+5. **Jouer d'abord, noter ensuite** (1.18) : une jam enregistrée sans séance apparaît au-dessus de
+   la liste des séances, sous **Jams Vigie sans séance**. **Créer** ouvre une séance avec le jour, la
+   durée (coupures de plus d'une heure non comptées), le nom de prise et les repères. ✕ masque un
+   essai sans rien supprimer ; le menu des filtres le réaffiche.
+
 Chaque app lit l'autre et n'écrit que chez elle : Vigie ne touche jamais au JSON d'AZA, AZA ne
 touche jamais au dossier de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
 
@@ -156,6 +161,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.18.0** | **Créer la séance depuis une jam Vigie** : les jams sans séance s'affichent au-dessus de la liste des séances ; **Créer** reprend le jour, la durée, le nom de prise et les repères. |
 | **1.17.1** | **Correctif** : les ★ de la note et les ⚡ de l'énergie répondent de nouveau au clic, dans la fiche de séance, la bibliothèque et les presets. |
 | **1.17.0** | **Compte rendu de jam Vigie** : bouton dans la fiche de séance, et recopie dans le vault Obsidian avec la séance (intégré à la note). Demande Vigie 1.7. |
 | **1.16.0** | **Repères Vigie → Timestamps** : un bouton reprend les repères des prises Vigie dans les timestamps de la séance, une ligne par prise (« Vigie 19:19:57 : ◆1 0:03 · ◆2 0:07 — note »), sans toucher à ce qui est déjà tapé ni reprendre deux fois une prise. |

@@ -15,6 +15,7 @@ struct SessionsView: View {
     @Local private var minRating = 0
     @Local private var monthFilter = ""
     @Local private var showHeatmap = false
+    @AppStorage(VigieJamsView.hiddenKey) private var hiddenJams = ""
 
     var activeFilters: Int {
         [typeFilter.isEmpty, intentionFilter.isEmpty, minRating == 0, monthFilter.isEmpty].filter { !$0 }.count
@@ -47,6 +48,7 @@ struct SessionsView: View {
         HSplitView {
             VStack(spacing: 0) {
                 filters
+                VigieJamsView { selection = $0 }
                 List(filtered, selection: $selection) { s in
                     SessionRow(session: s).tag(s.id)
                         .contextMenu {
@@ -135,6 +137,9 @@ struct SessionsView: View {
                     }
                     Divider()
                     Button("Effacer les filtres") { typeFilter = ""; intentionFilter = ""; minRating = 0; monthFilter = "" }
+                    if !hiddenJams.isEmpty {
+                        Button("Réafficher les jams Vigie masquées") { hiddenJams = "" }
+                    }
                 } label: {
                     Image(systemName: activeFilters > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 }
