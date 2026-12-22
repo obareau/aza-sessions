@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.18.0** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.19.0** au 2026-12-22). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.18.0**.
+publiée est **macos-v1.19.0**.
 
 ### Points connus
 
@@ -214,13 +214,18 @@ deviner le reste. Essai : `-vigieFolder <dossier>` remplace le dossier de Vigie.
 
 | Écran (natif) | Quand | Quoi |
 |---|---|---|
-| **Ce soir** | **avant** | tirage : instrument + traitement + oblique + titre + nom de prise |
+| **Ce soir** | **avant** | **Reprendre** une séance marquée (1.19), ou tirage : instrument + traitement + oblique + titre + nom de prise |
 | **Feuille d'atelier** (impression) | **pendant** | feuille **vierge**, potards en jauges à noircir au stylo |
 | **Fiche de rappel** (impression) | **après** | la chaîne et les façades **relevées**, pour rejouer |
 
 ℹ️ `GearItem.noDraw` écarte une fiche du **tirage** sans la désactiver : une carte son ou un
 contrôleur reste cochable en séance. Ne pas remplacer ça par une heuristique sur les noms ou
 les types : le catalogue range tout en `machine`, et c'est le geste de l'usager qui tranche.
+
+ℹ️ **Reprendre** (`AZACore/Resume.swift`, `AZA/ResumeView.swift`) ne propose que ce qu'Olivier a
+marqué : `toRework`, `releasePotential` ou une prise ★ de Vigie rattachée à la séance. Une séance
+qui a déjà une suite (`linkedSession` d'une autre) n'est plus proposée. `LiveSession.linkedSession`
+porte le lien jusqu'à la fin de la séance en cours ; rien n'est décoché sur l'originale.
 
 ⚠️ **« Pas relevé » n'est pas « à zéro »** (façades) : une commande absente d'un relevé n'a pas
 été lue ; un `0` stocké est un vrai réglage. Ne pas mettre de valeur par défaut.

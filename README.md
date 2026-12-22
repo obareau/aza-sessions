@@ -144,7 +144,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 ### Ce qu'elle fait
 
 - **Écrire** : journal personnel (photos, sons, état d'esprit, suggestions, calendrier, aperçu, verrou Touch ID, rappel).
-- **Jouer** : Ce soir (tirage), séance En cours avec chrono, Spark, séance rapide (⇧⌘N).
+- **Jouer** : Ce soir (reprendre une séance marquée, ou tirage), séance En cours avec chrono, Spark, séance rapide (⇧⌘N).
 - **Séances** : séances (tous les champs, nom de prise Zoom R8, titres dans l'esthétique AZA, filtres),
   projets, registre des prises, statistiques.
 - **Matériel** : catalogue (carnet d'instrument, façade, proposition de codes), **patcher**, relevés de
@@ -161,6 +161,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.19.0** | **Reprendre**, en tête de Ce soir : une séance à retravailler, un potentiel release ou une prise ★ de Vigie, à écouter et à relancer en direct avec le même matériel, liée à l'originale. |
 | **1.18.0** | **Créer la séance depuis une jam Vigie** : les jams sans séance s'affichent au-dessus de la liste des séances ; **Créer** reprend le jour, la durée, le nom de prise et les repères. |
 | **1.17.1** | **Correctif** : les ★ de la note et les ⚡ de l'énergie répondent de nouveau au clic, dans la fiche de séance, la bibliothèque et les presets. |
 | **1.17.0** | **Compte rendu de jam Vigie** : bouton dans la fiche de séance, et recopie dans le vault Obsidian avec la séance (intégré à la note). Demande Vigie 1.7. |

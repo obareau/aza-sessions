@@ -215,10 +215,13 @@ public struct LiveSession: Codable, Hashable, Sendable {
     public var intention = ""
     public var oblique = ""
     public var projectId: Int?
+    /// La séance que celle-ci reprend (« Reprendre » dans Ce soir).
+    public var linkedSession: Int?
 
     public init(startedAt: String = Clock.stamp()) { self.startedAt = startedAt }
     enum CodingKeys: String, CodingKey {
         case startedAt, notes, machines, effects, daws, synthsIOS, plugins, mode, intention, oblique, projectId
+        case linkedSession
     }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -227,6 +230,7 @@ public struct LiveSession: Codable, Hashable, Sendable {
         synthsIOS = c.v(.synthsIOS, []); plugins = c.v(.plugins, [])
         mode = c.v(.mode, ""); intention = c.v(.intention, ""); oblique = c.v(.oblique, "")
         projectId = c.v(.projectId, nil)
+        linkedSession = c.v(.linkedSession, nil)
     }
 
     public var startDate: Date? { Clock.stampFormat.date(from: startedAt) }

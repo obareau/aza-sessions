@@ -812,5 +812,35 @@ if jams.count == 3 {
     check(slash.audioFile == "a-b" && VigieLink.takes(for: slash, base: jBase).map(\.id) == ["J6"], "jams : nom avec « / » relié aussi")
 }
 
+// Reprendre : les séances marquées qui attendent une suite
+var rd = AZAData()
+func rs(_ id: Int, _ date: String, _ change: (inout Session) -> Void = { _ in }) {
+    var s = Session(id: id, date: date); change(&s); rd.sessions.append(s)
+}
+rs(1, "2026-12-01") { $0.toRework = true; $0.machines = ["MicroFreak"]; $0.zynthian = ["Z1"]; $0.signalRouting = "MF → R8"; $0.mode = "Dawless" }
+rs(2, "2026-12-05") { $0.releasePotential = true }
+rs(3, "2026-12-06")
+rs(4, "2026-12-07") { $0.toRework = true; $0.sessionType = "lore" }
+rs(5, "2026-12-08") { $0.toRework = true }
+rs(6, "2026-12-09") { $0.linkedSession = 5 }
+check(rd.resumeCandidates().map(\.id) == [1, 2], "reprendre : séances marquées, ni lore ni déjà reprises")
+let rTake = found[0]
+let rc = rd.resumeCandidates(starred: [3: [rTake], 1: [rTake]])
+check(rc.map(\.id) == [1, 3, 2] && rc[0].reasons == ["À retravailler", "★ 1 prise Vigie"] && rc[2].reasons == ["Potentiel release"],
+      "reprendre : une prise ★ compte, ordre et raisons")
+check(AZAData().resumeCandidates().isEmpty, "reprendre : rien de marqué, rien à proposer")
+check(VigieLink.starredTakes(sessions: [vs, other], base: vbase).mapValues { $0.count } == [7: 3, 9: 1], "reprendre : prises ★ par séance")
+let resLive = rd.live(resuming: rd.sessions[0])
+let resLive2 = try? JSONDecoder().decode(LiveSession.self, from: JSONEncoder().encode(resLive))
+check(resLive.machines == ["MicroFreak"] && resLive.mode == "Dawless" && resLive2?.linkedSession == 1, "reprendre : séance en cours liée, relue du JSON")
+var rNew = Session(id: 7, date: "2026-12-22")
+rd.linkResumed(&rNew, from: resLive)
+check(rNew.linkedSession == 1 && rNew.zynthian == ["Z1"] && rNew.signalRouting == "MF → R8", "reprendre : lien et routing gardés à la fin")
+rd.sessions.append(rNew)
+check(rd.resumeCandidates().map(\.id) == [2], "reprendre : une séance reprise n'est plus proposée")
+var rNone = Session(id: 8, date: "2026-12-22")
+rd.linkResumed(&rNone, from: LiveSession())
+check(rNone.linkedSession == nil, "reprendre : séance ordinaire, pas de lien")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

@@ -14,6 +14,7 @@ struct TonightView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                ResumeView()
                 Text("Un point de départ tiré du matériel que tu possèdes. Rien n'est retenu : "
                      + "un tirage qui ne dit rien se rejoue.")
                     .foregroundStyle(.secondary)
@@ -240,6 +241,13 @@ struct LiveView: View {
                             .azaFont(.largeTitle, mono: true).monospacedDigit()
                         Spacer()
                         Text("depuis \(String(live.wrappedValue.startedAt.suffix(8).prefix(5)))").foregroundStyle(.secondary)
+                    }
+                }
+                if let id = live.wrappedValue.linkedSession, let old = store.data.sessions.first(where: { $0.id == id }) {
+                    HStack {
+                        Text("Reprise de « \(old.displayTitle) »").lineLimit(1)
+                        Spacer()
+                        Button("Ouvrir →") { nav.open(session: id) }.buttonStyle(.link)
                     }
                 }
                 HStack(alignment: .top) {

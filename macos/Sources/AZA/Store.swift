@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.18.0"
+    static let version = "1.19.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -168,6 +168,7 @@ final class Store: ObservableObject {
         s.machines = l.machines; s.effects = l.effects; s.daws = l.daws; s.synthsIOS = l.synthsIOS
         s.plugins = l.plugins; s.mode = l.mode; s.intention = l.intention; s.oblique = l.oblique
         s.projectId = l.projectId; s.comments = l.notes
+        data.linkResumed(&s, from: l)
         s.audioFile = data.takeName(for: s)
         data.sessions.append(s)
         data.live = nil
@@ -400,6 +401,7 @@ final class Store: ObservableObject {
         for i in data.sessions.indices where data.sessions[i].linkedSession == id {
             data.sessions[i].linkedSession = nil
         }
+        if data.live?.linkedSession == id { data.live?.linkedSession = nil }
     }
 
     func binding(session id: Int) -> Binding<Session>? {
