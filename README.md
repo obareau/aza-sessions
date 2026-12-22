@@ -61,8 +61,12 @@ joues sur ton interface audio, piste par piste. Les deux apps se répondent par 
 
 5. **Jouer d'abord, noter ensuite** (1.18) : une jam enregistrée sans séance apparaît au-dessus de
    la liste des séances, sous **Jams Vigie sans séance**. **Créer** ouvre une séance avec le jour, la
-   durée (coupures de plus d'une heure non comptées), le nom de prise et les repères. ✕ masque un
-   essai sans rien supprimer ; le menu des filtres le réaffiche.
+   durée (coupures de plus d'une heure non comptées), le nom de prise, les repères et, depuis la
+   1.20, le matériel dont une piste porte le nom (« MicroFreak lead » coche MicroFreak). ✕ masque
+   un essai sans rien supprimer ; le menu des filtres le réaffiche.
+6. **Rattacher** (1.20) : si la séance existe déjà sous un autre nom, **↳ Rattacher à…** (ou 🔗 pour
+   en choisir une autre) lui relie la jam sans changer ce qui est saisi. **Détacher**, dans la fiche,
+   défait le lien. Une jam qui passe minuit compte pour le soir où elle a commencé.
 
 Chaque app lit l'autre et n'écrit que chez elle : Vigie ne touche jamais au JSON d'AZA, AZA ne
 touche jamais au dossier de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
@@ -161,6 +165,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.20.0** | **Jams Vigie** : rattacher une jam à une séance déjà créée (et la détacher), matériel coché quand une piste porte son nom, et une jam qui passe minuit reste une seule jam. |
 | **1.19.0** | **Reprendre**, en tête de Ce soir : une séance à retravailler, un potentiel release ou une prise ★ de Vigie, à écouter et à relancer en direct avec le même matériel, liée à l'originale. |
 | **1.18.0** | **Créer la séance depuis une jam Vigie** : les jams sans séance s'affichent au-dessus de la liste des séances ; **Créer** reprend le jour, la durée, le nom de prise et les repères. |
 | **1.17.1** | **Correctif** : les ★ de la note et les ⚡ de l'énergie répondent de nouveau au clic, dans la fiche de séance, la bibliothèque et les presets. |

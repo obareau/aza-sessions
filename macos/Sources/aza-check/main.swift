@@ -842,5 +842,55 @@ var rNone = Session(id: 8, date: "2026-12-22")
 rd.linkResumed(&rNone, from: LiveSession())
 check(rNone.linkedSession == nil, "reprendre : séance ordinaire, pas de lien")
 
+// Jams : rattacher, matériel par nom de piste, passage de minuit
+if jams.count == 3 {
+    var ex = Session(id: 30, date: "2026-12-13"); ex.audioFile = "MFX_1"; ex.title = "Ma séance"
+    let before = ex
+    check(VigieLink.takes(for: ex, base: jBase).isEmpty && VigieLink.sameDaySession(for: jams[1], in: [ex])?.id == 30,
+          "rattacher : séance du même jour proposée")
+    VigieLink.attach(jams[1], to: &ex); VigieLink.attach(jams[1], to: &ex)
+    check(ex.audioFile == before.audioFile && ex.durationMin == nil && ex.vigieJams == ["2026-12-13|Jam-du-soir"],
+          "rattacher : seul le lien change, une seule fois")
+    check(VigieLink.takes(for: ex, base: jBase).map(\.id) == ["J1", "J2", "J3"]
+          && !VigieLink.orphanJams(sessions: [ex], base: jBase).contains { $0.day == "2026-12-13" }, "rattacher : prises retrouvées, jam retirée de la liste")
+    check(VigieLink.sameDaySession(for: jams[1], in: [ex]) == nil && VigieLink.detachable(ex) == ex.vigieJams, "rattacher : détachable, plus proposée")
+    let exBack = try? JSONDecoder().decode(Session.self, from: JSONEncoder().encode(ex))
+    check(exBack == ex, "rattacher : lien relu du JSON")
+    var made = VigieLink.session(from: jams[1], id: 31)
+    check(VigieLink.detachable(made).isEmpty, "rattacher : une séance créée depuis la jam n'a rien à détacher")
+    made.audioFile = "AUTRE_1"
+    check(VigieLink.takes(for: made, base: jBase).count == 3, "rattacher : renommer la prise ne perd plus les prises")
+}
+func gi(_ id: Int, _ type: String, _ name: String, active: Bool = true) -> GearItem {
+    var g = GearItem(id: id, type: type, name: name); g.active = active; return g
+}
+let gearCat = [gi(1, "machine", "MicroFreak"), gi(2, "machine", "Volca"), gi(3, "machine", "Volca Drum"), gi(4, "machine", "NTS-1"),
+               gi(5, "effet", "Éclipse"), gi(6, "machine", "Vieux", active: false), gi(7, "machine", "T8"), gi(8, "daw", "Live")]
+check(VigieLink.gear(in: ["T01-02 microfreak lead", "T03 VolcaDrum", "T04-05 NTS1", "T06 eclipse", "T07 Vieux", "T08 Synthé", "T09 Analogue 1", "T10 MicroFreak"],
+                     catalogue: gearCat).map(\.id) == [1, 3, 4, 5], "matériel : nom entier dans la piste, fiche active, le plus précis")
+check(VigieLink.gear(in: ["T01 Oliver", "T02 delivery"], catalogue: gearCat).isEmpty, "matériel : pas de bout de mot")
+let nBase = work.appendingPathComponent("vigie-nuit", isDirectory: true)
+func nightSheet(_ id: String, _ date: Date, _ label: String = "T01 MicroFreak") {
+    let dir = nBase.appendingPathComponent("Nuit").appendingPathComponent(VigieLink.localDay(date))
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    FileManager.default.createFile(atPath: dir.appendingPathComponent("\(id).wav").path, contents: Data([0]))
+    try? JSONSerialization.data(withJSONObject: ["id": id, "date": isoF.string(from: date), "session": "Nuit", "stem": id, "files": ["\(id).wav"],
+                                                 "labels": [label], "seconds": 600] as [String: Any]).write(to: dir.appendingPathComponent("\(id).vigie.json"))
+}
+nightSheet("N1", noon.addingTimeInterval(11.5 * 3600))   // 23:30 → 23:40
+nightSheet("N2", noon.addingTimeInterval(12.25 * 3600), "T02 Éclipse")  // 00:15 → 00:25 le lendemain
+nightSheet("N3", noon.addingTimeInterval(33 * 3600))     // 21:00 le lendemain soir : même jour que N2
+let night = VigieLink.orphanJams(sessions: [], base: nBase)
+check(night.map(\.day) == ["2026-12-14", "2026-12-13"] && night.map { $0.takes.map(\.id) } == [["N3"], ["N1", "N2"]],
+      "minuit : une seule jam, le lendemain soir en est une autre (\(night.map { $0.takes.map(\.id) }))")
+if let n = night.last {
+    let ns = VigieLink.session(from: n, id: 40, catalogue: gearCat)
+    check(ns.date == "2026-12-13" && ns.machines == ["MicroFreak"] && ns.effects == ["Éclipse"], "minuit : séance de la veille au soir, matériel coché")
+    check(VigieLink.takes(for: ns, base: nBase).map(\.id) == ["N1", "N2"]
+          && VigieLink.orphanJams(sessions: [ns], base: nBase).map { $0.takes.map(\.id) } == [["N3"]], "minuit : rien que cette nuit-là")
+    check(ns.durationMin == 55 && VigieLink.sameDaySession(for: n, in: [Session(id: 41, date: "2026-12-14")])?.id == 41,
+          "minuit : durée d'une traite, séance du lendemain proposée")
+}
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

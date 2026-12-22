@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.19.0"
+    static let version = "1.20.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -387,13 +387,20 @@ final class Store: ObservableObject {
         return s.id
     }
 
-    /// Séance d'une jam déjà jouée dans Vigie (jour, durée, nom de prise, repères).
+    /// Séance d'une jam déjà jouée dans Vigie (jour, durée, nom de prise,
+    /// repères, matériel nommé dans les pistes).
     /// Pas d'oblique tirée au sort : la jam est passée.
     @discardableResult
     func newSession(jam: VigieJam) -> Int {
-        let s = VigieLink.session(from: jam, id: data.nextSessionId())
+        let s = VigieLink.session(from: jam, id: data.nextSessionId(), catalogue: data.catalogue)
         data.sessions.append(s)
         return s.id
+    }
+
+    /// Relie une jam à une séance existante, sans rien changer d'autre.
+    func attach(jam: VigieJam, to id: Int) {
+        guard let i = data.sessions.firstIndex(where: { $0.id == id }) else { return }
+        VigieLink.attach(jam, to: &data.sessions[i])
     }
 
     func deleteSession(_ id: Int) {

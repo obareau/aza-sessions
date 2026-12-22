@@ -5,6 +5,7 @@ import SwiftUI
 /// Au-dessus de la liste des séances : les jams enregistrées dans Vigie qui
 /// n'ont pas de séance. Rien ne se crée tout seul : un clic sur « Créer »
 /// reprend le jour, la durée, le nom de prise et les repères.
+/// Une jam peut aussi être rattachée à une séance déjà créée.
 /// Invisible quand il n'y a rien à rattraper, ou sans Vigie sur ce Mac.
 struct VigieJamsView: View {
     @EnvironmentObject var store: Store
@@ -19,7 +20,7 @@ struct VigieJamsView: View {
     /// Relire quand une séance change de nom ou de jour, est créée ou supprimée.
     private var key: Int {
         var h = Hasher()
-        for s in store.data.sessions { h.combine(s.id); h.combine(s.date); h.combine(s.audioFile); h.combine(s.title) }
+        for s in store.data.sessions { h.combine(s.id); h.combine(s.date); h.combine(s.audioFile); h.combine(s.title); h.combine(s.vigieJams) }
         return h.finalize()
     }
 
@@ -54,6 +55,23 @@ struct VigieJamsView: View {
     }
 
     private func row(_ j: VigieJam) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            line(j)
+            // La séance du jour existe peut-être déjà sous un autre nom : éviter un doublon.
+            if let s = VigieLink.sameDaySession(for: j, in: store.data.sessions) {
+                Button("↳ Rattacher à « \(s.displayTitle) »") { attach(j, s.id) }
+                    .buttonStyle(.link).azaFont(.caption).lineLimit(1)
+                    .help("Relier cette jam à la séance du \(s.date) au lieu d'en créer une")
+            }
+        }
+    }
+
+    private func attach(_ j: VigieJam, _ id: Int) {
+        store.attach(jam: j, to: id)
+        onCreate(id)
+    }
+
+    private func line(_ j: VigieJam) -> some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
@@ -69,12 +87,24 @@ struct VigieJamsView: View {
             Button("Créer") { onCreate(store.newSession(jam: j)) }
                 .fixedSize()
                 .accessibilityLabel("Créer la séance")
-                .help("Nouvelle séance avec le jour, la durée, le nom de prise et les repères de cette jam")
+                .help("Nouvelle séance avec le jour, la durée, le nom de prise, les repères et le matériel nommé dans les pistes")
+            Menu {
+                Section("Rattacher à la séance") {
+                    ForEach(recent) { s in Button("\(s.date) — \(s.displayTitle)") { attach(j, s.id) } }
+                }
+            } label: { Image(systemName: "link") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel("Rattacher cette jam")
+                .help("Rattacher cette jam à une séance existante")
             Button { hidden += (hidden.isEmpty ? "" : "\n") + j.id } label: { Image(systemName: "xmark") }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Masquer cette jam")
                 .help("Masquer cette jam (rien n'est supprimé ; à réafficher depuis le menu des filtres)")
         }
+    }
+
+    private var recent: [Session] {
+        Array(store.data.sessions.filter { $0.sessionType == "music" }.sorted { ($0.date, $0.id) > ($1.date, $1.id) }.prefix(15))
     }
 
     private func reload() async {

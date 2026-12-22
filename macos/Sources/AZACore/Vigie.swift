@@ -25,12 +25,13 @@ public struct VigieTake: Identifiable, Hashable, Sendable {
 }
 
 /// Une jam enregistrée dans Vigie sans séance AZA : les prises d'un même nom
-/// de session et d'un même jour, les plus anciennes d'abord.
+/// de session et d'un même jour, les plus anciennes d'abord. Une jam qui passe
+/// minuit reste une seule jam (Vigie, lui, range par jour).
 public struct VigieJam: Identifiable, Hashable, Sendable {
     public var session: String
     public var day: String
     public var takes: [VigieTake]
-    public var id: String { "\(day)|\(VigieLink.clean(session))" }
+    public var id: String { VigieLink.key(day: day, name: session) }
 
     /// Temps passé à jouer, en minutes : du début de la première prise à la
     /// fin de la dernière, sans les coupures de plus d'une heure.
@@ -97,28 +98,107 @@ public enum VigieLink {
         return out.filter { seen.insert(clean($0)).inserted }
     }
 
+    /// « 2026-12-13|Jam-du-soir » : les prises d'un nom, un jour donné.
+    public static func key(day: String, name: String) -> String { "\(day)|\(clean(name))" }
+
+    /// Le jour de la jam de chaque prise (par identifiant). C'est le jour de la
+    /// prise, sauf après minuit : une prise qui suit de moins d'une heure la
+    /// précédente du même nom appartient encore à la jam de la veille au soir.
+    static func jamDays(_ takes: [VigieTake]) -> [String: String] {
+        var out: [String: String] = [:]
+        for group in Dictionary(grouping: takes, by: { clean($0.session) }).values {
+            var day = "", end = Date.distantPast
+            for t in group.sorted(by: { ($0.date, $0.id) < ($1.date, $1.id) }) {
+                if day.isEmpty || t.date.timeIntervalSince(end) > 3600 { day = localDay(t.date) }
+                out[t.id] = day
+                end = max(end, t.date.addingTimeInterval(t.seconds))
+            }
+        }
+        return out
+    }
+
     /// Les prises Vigie d'une séance, les plus anciennes d'abord. Une prise
     /// est retenue si sa fiche porte l'identifiant de la séance, ou, sans
     /// identifiant, si elle a été faite le jour de la séance sous l'un de ses
-    /// noms (un nom de prise comme MFSBX_1 revient d'un jour à l'autre).
+    /// noms (un nom de prise comme MFSBX_1 revient d'un jour à l'autre), ou si
+    /// sa jam a été rattachée à la séance (`vigieJams`).
     public static func takes(for s: Session, base: URL) -> [VigieTake] {
         let fm = FileManager.default
         let names = names(for: s)
-        let wanted = Set(names.map(clean))
-        let day = String(s.date.prefix(10))
-        var out: [String: VigieTake] = [:]
-        for n in names {
-            let dir = base.appendingPathComponent(clean(n), isDirectory: true)
+        let wanted = ownKeys(s).union(s.vigieJams)
+        let folders = Set(names.map(clean) + s.vigieJams.compactMap { $0.split(separator: "|", maxSplits: 1).last.map(String.init) })
+        var all: [String: VigieTake] = [:]
+        for n in folders {
+            let dir = base.appendingPathComponent(n, isDirectory: true)
             guard let it = fm.enumerator(at: dir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { continue }
             for case let u as URL in it where u.lastPathComponent.hasSuffix(".vigie.json") {
-                guard let t = read(u) else { continue }
-                let ok: Bool
-                if let a = t.aza { ok = a == s.id }
-                else { ok = wanted.contains(clean(t.session)) && localDay(t.date) == day }
-                if ok { out[t.id] = t }
+                if let t = read(u) { all[t.id] = t }
             }
         }
-        return out.values.sorted { $0.date < $1.date }
+        let days = jamDays(Array(all.values))
+        return all.values.filter { t in
+            if let a = t.aza { return a == s.id }
+            return wanted.contains(key(day: days[t.id] ?? "", name: t.session))
+        }
+        .sorted { $0.date < $1.date }
+    }
+
+    /// Les clés que le nom et le jour de la séance relient d'eux-mêmes.
+    static func ownKeys(_ s: Session) -> Set<String> {
+        Set(names(for: s).map { key(day: String(s.date.prefix(10)), name: $0) })
+    }
+
+    /// Les jams rattachées à la main, qu'on peut donc détacher.
+    public static func detachable(_ s: Session) -> [String] {
+        let own = ownKeys(s)
+        return s.vigieJams.filter { !own.contains($0) }
+    }
+
+    /// Rattache une jam à une séance existante. Seul le lien est ajouté : rien
+    /// de ce qui est saisi (nom de prise, durée, matériel) ne change.
+    public static func attach(_ jam: VigieJam, to s: inout Session) {
+        if !s.vigieJams.contains(jam.id) { s.vigieJams.append(jam.id) }
+    }
+
+    /// La séance à proposer pour une jam : musicale, sans jam rattachée, et du
+    /// même jour (ou du lendemain si la jam a passé minuit). La plus récente
+    /// s'il y en a plusieurs.
+    public static func sameDaySession(for jam: VigieJam, in sessions: [Session]) -> Session? {
+        let days = Set([jam.day] + jam.takes.map { localDay($0.date) })
+        return sessions.filter { $0.sessionType == "music" && days.contains(String($0.date.prefix(10))) && $0.vigieJams.isEmpty }
+            .max { $0.id < $1.id }
+    }
+
+    /// Les fiches actives du catalogue nommées dans les pistes d'une jam
+    /// (« T01-02 MicroFreak lead » → MicroFreak). Le nom entier doit y être ;
+    /// si « Volca » et « Volca Drum » conviennent, seul le plus précis compte.
+    public static func gear(in labels: [String], catalogue: [GearItem]) -> [GearItem] {
+        func words(_ s: String) -> [String] {
+            s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+                .lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        }
+        let items = catalogue.filter(\.active).map { (item: $0, name: words($0.name).joined()) }.filter { $0.name.count >= 3 }
+        var out: [GearItem] = []
+        for l in labels {
+            var w = words(l)
+            // « T01 », « T01-02 » : le numéro de piste n'est pas un nom.
+            if let f = w.first, f.first == "t", f.count > 1, f.dropFirst().allSatisfy(\.isNumber) {
+                w.removeFirst()
+                if let n = w.first, n.count == 2, n.allSatisfy(\.isNumber) { w.removeFirst() }
+            }
+            var hits: [(item: GearItem, range: Range<Int>)] = []
+            for i in w.indices {
+                for j in i..<w.count {
+                    let joined = w[i...j].joined()
+                    for x in items where x.name == joined { hits.append((x.item, i..<(j + 1))) }
+                }
+            }
+            for h in hits where !hits.contains(where: { $0.range != h.range && $0.range.lowerBound <= h.range.lowerBound
+                                                        && $0.range.upperBound >= h.range.upperBound }) {
+                if !out.contains(where: { $0.id == h.item.id }) { out.append(h.item) }
+            }
+        }
+        return out
     }
 
     /// Les jams qui n'ont pas de séance, les plus récentes d'abord. Même règle
@@ -129,30 +209,35 @@ public enum VigieLink {
                                                       options: [.skipsHiddenFiles]) else { return [] }
         var claimed = Set<String>()
         for s in sessions {
-            for n in names(for: s) { claimed.insert("\(s.date.prefix(10))|\(clean(n))") }
+            claimed.formUnion(ownKeys(s))
+            claimed.formUnion(s.vigieJams)
         }
-        var jams: [String: [String: VigieTake]] = [:]
+        var all: [String: VigieTake] = [:]
         for case let u as URL in it where u.lastPathComponent.hasSuffix(".vigie.json") {
-            guard let t = read(u), t.aza == nil, t.date != .distantPast else { continue }
-            let key = "\(localDay(t.date))|\(clean(t.session))"
-            if !claimed.contains(key) { jams[key, default: [:]][t.id] = t }
+            if let t = read(u), t.date != .distantPast { all[t.id] = t }
         }
-        return jams.values.map { byId in
-            let takes = byId.values.sorted { $0.date < $1.date }
-            return VigieJam(session: takes[0].session, day: localDay(takes[0].date), takes: takes)
+        let days = jamDays(Array(all.values))
+        let free = all.values.filter { $0.aza == nil && !claimed.contains(key(day: days[$0.id] ?? "", name: $0.session)) }
+        return Dictionary(grouping: free) { key(day: days[$0.id] ?? "", name: $0.session) }.values.map { group in
+            let takes = group.sorted { $0.date < $1.date }
+            return VigieJam(session: takes[0].session, day: days[takes[0].id] ?? localDay(takes[0].date), takes: takes)
         }
         .sorted { ($0.takes[0].date, $0.id) > ($1.takes[0].date, $1.id) }
     }
 
-    /// La séance d'une jam : jour, durée, nom de prise et repères. Le nom de
-    /// prise est ce qui relie ensuite les prises à la séance ; le reste (note,
-    /// énergie, matériel, titre) n'est pas deviné.
-    public static func session(from jam: VigieJam, id: Int) -> Session {
+    /// La séance d'une jam : jour, durée, nom de prise, repères, et le matériel
+    /// dont une piste porte le nom. Le reste (note, énergie, titre) n'est pas deviné.
+    public static func session(from jam: VigieJam, id: Int, catalogue: [GearItem] = []) -> Session {
         var s = Session(id: id, date: jam.day)
         s.durationMin = jam.minutes
         s.audioFile = jam.session.contains("/") ? clean(jam.session) : jam.session.trimmingCharacters(in: .whitespaces)
         if s.audioFile.isEmpty { s.audioFile = clean(jam.session) }
         s.timestamps = mergeTimestamps("", timestampLines(jam.takes)).text
+        attach(jam, to: &s)
+        for g in gear(in: jam.takes.flatMap(\.labels), catalogue: catalogue) {
+            guard let f = GearField.allCases.first(where: { $0.catalogueType == g.type }) else { continue }
+            if !s[keyPath: f.keyPath].contains(g.name) { s[keyPath: f.keyPath].append(g.name) }
+        }
         return s
     }
 

@@ -49,7 +49,7 @@ struct VigieTakesView: View {
     @Local private var takes: [VigieTake] = []
     @Local private var loaded = false
 
-    private var key: String { "\(session.id)|\(session.audioFile)|\(session.title)|\(session.date)" }
+    private var key: String { "\(session.id)|\(session.audioFile)|\(session.title)|\(session.date)|\(session.vigieJams)" }
 
     var body: some View {
         if let base = Self.base() {
@@ -59,6 +59,16 @@ struct VigieTakesView: View {
                         .azaFont(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(takes) { t in row(t) }
+                ForEach(VigieLink.detachable(session), id: \.self) { k in
+                    HStack {
+                        Text("Jam rattachée : " + k.replacingOccurrences(of: "|", with: " · "))
+                            .azaFont(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Spacer()
+                        Button("Détacher") { player.stop(); session.vigieJams.removeAll { $0 == k } }
+                            .buttonStyle(.borderless)
+                            .help("Défaire le lien : la jam revient au-dessus de la liste des séances. Aucune prise n'est supprimée.")
+                    }
+                }
                 let lines = VigieLink.timestampLines(takes)
                 if !lines.isEmpty {
                     let pending = VigieLink.mergeTimestamps(session.timestamps, lines).added
