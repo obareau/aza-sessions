@@ -181,6 +181,7 @@ struct StatsView: View {
                 if !st.modes.isEmpty { block("Modes") { bars(st.modes) } }
                 if !st.intentions.isEmpty { block("Intentions") { bars(st.intentions) } }
             }
+            if !st.failed.isEmpty { failures(st) }
             if !st.projects.isEmpty { block("Projets") { bars(st.projects) } }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 14)], spacing: 14) {
                 ForEach(st.top, id: \.label) { t in block(t.label) { bars(t.items) } }
@@ -188,6 +189,27 @@ struct StatsView: View {
             if st.monthlyRating.isEmpty {
                 Text("Les courbes d'évolution apparaissent à partir de \(Stats.minPoints) séances notées.")
                     .foregroundStyle(.secondary).azaFont(.caption)
+            }
+        }
+    }
+
+    /// Ce qui revient dans les séances ratées.
+    func failures(_ st: Stats) -> some View {
+        block("Séances ratées · \(st.failed.count) sur \(st.total)") {
+            if st.failReasons.isEmpty {
+                Text("Coche « Pourquoi » dans leurs fiches pour voir ce qui revient.").foregroundStyle(.secondary).azaFont(.caption)
+            } else {
+                bars(st.failReasons)
+            }
+            if !st.failGear.isEmpty {
+                Text("Leur matériel : " + st.failGear.map { "\($0.name) (\($0.failed) ratée\($0.failed > 1 ? "s" : "") sur \($0.total))" }
+                    .joined(separator: " · "))
+                    .foregroundStyle(.secondary).azaFont(.caption)
+            }
+            ForEach(st.failed.prefix(5)) { s in
+                Button { nav.open(session: s.id) } label: {
+                    Text((["\(s.date) — \(s.displayTitle)"] + s.failReasons).joined(separator: " · ")).lineLimit(1)
+                }.buttonStyle(.link).azaFont(.caption)
             }
         }
     }

@@ -16,6 +16,9 @@ public enum Vocab {
     public static let modes = ["Dawless", "Hybride", "Full DAW", "iOS seul", "MiRack seul"]
     public static let intentions = ["Exploration", "B.O AZA", "Exercice technique",
                                     "Défouloir", "Jam", "Post-prod"]
+    /// Pourquoi une séance n'a rien donné. Une raison libre va dans les notes.
+    public static let failReasons = ["Rien ne venait", "Fatigue", "Pas de direction", "Trop de réglages",
+                                     "Trop de matériel", "Souci technique", "Interrompue"]
     /// Types de fiche catalogue, dans l'ordre d'affichage.
     public static let itemTypes: [(key: String, label: String)] = [
         ("machine", "Hardware / Machines"), ("effet", "Effets Hardware"), ("daw", "DAW"),
@@ -88,6 +91,10 @@ public struct Session: Codable, Identifiable, Hashable, Sendable {
     public var loreLink = ""
     public var toRework = false
     public var releasePotential = false
+    /// Séance ratée, gardée à part. Rien à voir avec une note basse.
+    public var failed = false
+    /// `Vocab.failReasons`. Gardées si `failed` est décoché, sans effet alors.
+    public var failReasons: [String] = []
     public var tempo = ""
     public var tonality = ""
     public var signalRouting = ""
@@ -117,6 +124,7 @@ public struct Session: Codable, Identifiable, Hashable, Sendable {
         case timestamps, rating, tags, character, loreLink, toRework, releasePotential
         case tempo, tonality, signalRouting, microfreakAlgo, linkedSession, influences
         case oblique, comments, recapClaude, projectId, createdAt, vigieJams, sparks
+        case failed, failReasons
     }
 
     public init(from d: Decoder) throws {
@@ -138,12 +146,18 @@ public struct Session: Codable, Identifiable, Hashable, Sendable {
         influences = c.v(.influences, []); oblique = c.v(.oblique, ""); comments = c.v(.comments, "")
         recapClaude = c.v(.recapClaude, ""); projectId = c.v(.projectId, nil)
         vigieJams = c.v(.vigieJams, []); sparks = c.v(.sparks, [])
+        failed = c.v(.failed, false); failReasons = c.v(.failReasons, [])
     }
 
     /// Titre affiché : le titre saisi, sinon la date et le mode.
     public var displayTitle: String {
         if !title.trimmingCharacters(in: .whitespaces).isEmpty { return title }
         return [date, mode].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// « Séance ratée : fatigue, interrompue », pour les exports.
+    public var failText: String {
+        failReasons.isEmpty ? "Séance ratée" : "Séance ratée : " + failReasons.joined(separator: ", ").lowercased()
     }
 
     public var allGear: [String] {

@@ -23,11 +23,12 @@ extension AZAData {
     /// Les séances musicales qui méritent une suite : seulement celles
     /// qu'Olivier a marquées (à retravailler, potentiel release, ou une prise
     /// ★ dans Vigie). Une séance déjà reprise (une autre lui est liée) n'est
-    /// plus proposée : c'est la dernière de la chaîne qui compte.
+    /// plus proposée : c'est la dernière de la chaîne qui compte. Une séance
+    /// ratée ne revient que si elle est aussi « à retravailler ».
     public func resumeCandidates(starred: [Int: [VigieTake]] = [:]) -> [ResumeCandidate] {
         let resumed = Set(sessions.compactMap(\.linkedSession))
         return sessions
-            .filter { $0.sessionType == "music" && !resumed.contains($0.id) }
+            .filter { $0.sessionType == "music" && !resumed.contains($0.id) && (!$0.failed || $0.toRework) }
             .map { ResumeCandidate(session: $0, starred: starred[$0.id] ?? []) }
             .filter { $0.weight > 0 }
             .sorted { ($0.weight, $0.session.date, $0.id) > ($1.weight, $1.session.date, $1.id) }

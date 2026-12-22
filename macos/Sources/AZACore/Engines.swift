@@ -309,6 +309,13 @@ public struct Stats: Sendable {
     public var projects: [(String, Int)] = []
     public var heatmap: [String: Int] = [:]
     public var durationRating: [(Int, Int)] = []
+    /// Séances ratées, les plus récentes d'abord. Elles comptent dans le temps
+    /// joué et la série, pas dans les notes.
+    public var failed: [Session] = []
+    public var failReasons: [(String, Int)] = []
+    /// Matériel des ratées : nombre de ratées, nombre de séances en tout.
+    /// Vide sous `minPoints` ratées : deux échecs ne font pas une habitude.
+    public var failGear: [(name: String, failed: Int, total: Int)] = []
     public var best: Session?
     public var longest: Session?
 }
@@ -323,28 +330,36 @@ public extension AZAData {
         }
         func tally(_ xs: [String]) -> [(String, Int)] {
             Dictionary(xs.filter { !$0.isEmpty }.map { ($0, 1) }, uniquingKeysWith: +)
-                .sorted { $0.value > $1.value }.map { ($0.key, $0.value) }
+                .sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map { ($0.key, $0.value) }
         }
         let durations = sessions.compactMap(\.durationMin).filter { $0 > 0 }
         st.totalMinutes = durations.reduce(0, +)
         st.avgDuration = durations.isEmpty ? 0 : Int((Double(st.totalMinutes) / Double(durations.count)).rounded())
         st.releaseCount = sessions.filter(\.releasePotential).count
         st.reworkCount = sessions.filter(\.toRework).count
-        st.ratingDist = (1...5).map { r in (r, sessions.filter { $0.rating == r }.count) }
+        st.failed = sessions.filter(\.failed).sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+        st.failReasons = tally(st.failed.flatMap(\.failReasons))
+        if st.failed.count >= Stats.minPoints {
+            let all = Dictionary(sessions.flatMap { Set($0.allGear) }.map { ($0, 1) }, uniquingKeysWith: +)
+            st.failGear = tally(st.failed.flatMap { Array(Set($0.allGear)) }).filter { $0.1 > 1 }.prefix(8)
+                .map { ($0.0, $0.1, all[$0.0] ?? $0.1) }
+        }
+        let rated = sessions.filter { !$0.failed }
+        st.ratingDist = (1...5).map { r in (r, rated.filter { $0.rating == r }.count) }
         st.energyDist = (1...3).map { e in (e, sessions.filter { $0.energyLevel == e }.count) }
         let months = Dictionary(sessions.map { (String($0.date.prefix(7)), 1) }, uniquingKeysWith: +)
         st.monthly = months.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
         st.thisMonth = months[String(Clock.day(today).prefix(7))] ?? 0
 
-        func avgByMonth(_ f: (Session) -> Int?) -> [(String, Double)] {
+        func avgByMonth(_ sessions: [Session], _ f: (Session) -> Int?) -> [(String, Double)] {
             var by: [String: [Int]] = [:]
             for s in sessions { if let v = f(s), v > 0 { by[String(s.date.prefix(7)), default: []].append(v) } }
             return by.sorted { $0.key < $1.key }
                 .map { ($0.key, (Double($0.value.reduce(0, +)) / Double($0.value.count) * 100).rounded() / 100) }
         }
-        if sessions.filter({ ($0.rating ?? 0) > 0 }).count >= Stats.minPoints { st.monthlyRating = avgByMonth(\.rating) }
-        if sessions.filter({ ($0.energyLevel ?? 0) > 0 }).count >= Stats.minPoints { st.monthlyEnergy = avgByMonth(\.energyLevel) }
-        let cloud = sessions.compactMap { s -> (Int, Int)? in
+        if rated.filter({ ($0.rating ?? 0) > 0 }).count >= Stats.minPoints { st.monthlyRating = avgByMonth(rated, \.rating) }
+        if sessions.filter({ ($0.energyLevel ?? 0) > 0 }).count >= Stats.minPoints { st.monthlyEnergy = avgByMonth(sessions, \.energyLevel) }
+        let cloud = rated.compactMap { s -> (Int, Int)? in
             guard let d = s.durationMin, d > 0, let r = s.rating, r > 0 else { return nil }
             return (d, r)
         }
@@ -373,7 +388,7 @@ public extension AZAData {
             let day = cal.date(byAdding: .day, value: -back, to: start)!
             if played(day) { cur += 1; st.maxStreak = max(st.maxStreak, cur) } else { cur = 0 }
         }
-        st.best = sessions.max { ($0.rating ?? 0, $0.durationMin ?? 0) < ($1.rating ?? 0, $1.durationMin ?? 0) }
+        st.best = rated.max { ($0.rating ?? 0, $0.durationMin ?? 0) < ($1.rating ?? 0, $1.durationMin ?? 0) }
         st.longest = sessions.max { ($0.durationMin ?? 0) < ($1.durationMin ?? 0) }
         return st
     }

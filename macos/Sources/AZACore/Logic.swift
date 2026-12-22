@@ -129,7 +129,7 @@ public extension AZAData {
         \(or(s.recapClaude))
 
         ---
-        *À retravailler: \(s.toRework ? "Oui" : "Non") | Potentiel release: \(s.releasePotential ? "Oui" : "Non")*
+        *À retravailler: \(s.toRework ? "Oui" : "Non") | Potentiel release: \(s.releasePotential ? "Oui" : "Non")\(s.failed ? " | " + s.failText : "")*
         *Journal de Sessions AZA v\(version)*
 
         """

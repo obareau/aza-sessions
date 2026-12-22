@@ -74,6 +74,7 @@ struct ProjectEditor: View {
             if let r = s.rating { figure(String(format: "%.1f ★", locale: Locale(identifier: "fr_FR"), r), "note moyenne") }
             if s.release > 0 { figure("\(s.release) ◆", "potentiel release") }
             if s.rework > 0 { figure("\(s.rework) ↻", "à retravailler") }
+            if s.failed > 0 { figure("\(s.failed) ✕", s.failed > 1 ? "ratées" : "ratée") }
             if let a = s.first, let b = s.last {
                 figure(b, a == b ? "seule date" : "depuis le \(a)")
             }
@@ -108,7 +109,7 @@ struct ProjectEditor: View {
                 .buttonStyle(.link).azaFont(.body, mono: true).lineLimit(1)
                 .help("Ouvrir la dernière séance de ce morceau")
             Text(["\(chain.count) séances", min > 0 ? Self.duration(min) : "", "\(chain[0].date) → \(last.date)",
-                  String(repeating: "★", count: last.rating ?? 0), last.toRework ? "↻ à retravailler" : "",
+                  String(repeating: "★", count: last.rating ?? 0), last.failed ? "✕ ratée" : "", last.toRework ? "↻ à retravailler" : "",
                   last.releasePotential ? "◆ potentiel release" : ""].filter { !$0.isEmpty }.joined(separator: " · "))
                 .azaFont(.caption, mono: true).foregroundStyle(.secondary).lineLimit(2)
         }

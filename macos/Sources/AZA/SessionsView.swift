@@ -14,17 +14,20 @@ struct SessionsView: View {
     @Local private var intentionFilter = ""
     @Local private var minRating = 0
     @Local private var monthFilter = ""
+    /// 0 : toutes, 1 : sans les ratées, 2 : seulement elles.
+    @Local private var failedFilter = 0
     @Local private var showHeatmap = false
     @AppStorage(VigieJamsView.hiddenKey) private var hiddenJams = ""
 
     var activeFilters: Int {
-        [typeFilter.isEmpty, intentionFilter.isEmpty, minRating == 0, monthFilter.isEmpty].filter { !$0 }.count
+        [typeFilter.isEmpty, intentionFilter.isEmpty, minRating == 0, monthFilter.isEmpty, failedFilter == 0].filter { !$0 }.count
     }
 
     func matches(_ s: Session) -> Bool {
         if let p = projectFilter, s.projectId != p { return false }
         if !modeFilter.isEmpty && s.mode != modeFilter { return false }
         if onlyRework && !s.toRework { return false }
+        if failedFilter > 0 && s.failed != (failedFilter == 2) { return false }
         if !typeFilter.isEmpty && s.sessionType != typeFilter { return false }
         if !intentionFilter.isEmpty && s.intention != intentionFilter { return false }
         if minRating > 0 && (s.rating ?? 0) < minRating { return false }
@@ -37,6 +40,7 @@ struct SessionsView: View {
         parts += s.allGear
         parts += s.influences
         parts += s.character
+        if s.failed { parts.append(s.failText) }
         return parts.joined(separator: " ").lowercased().contains(q)
     }
 
@@ -135,8 +139,13 @@ struct SessionsView: View {
                             Text($0).tag($0)
                         }
                     }
+                    Picker("Séances ratées", selection: $failedFilter) {
+                        Text("Avec les autres").tag(0)
+                        Text("Masquées").tag(1)
+                        Text("Seulement elles").tag(2)
+                    }
                     Divider()
-                    Button("Effacer les filtres") { typeFilter = ""; intentionFilter = ""; minRating = 0; monthFilter = "" }
+                    Button("Effacer les filtres") { failedFilter = 0; typeFilter = ""; intentionFilter = ""; minRating = 0; monthFilter = "" }
                     if !hiddenJams.isEmpty {
                         Button("Réafficher les jams Vigie masquées") { hiddenJams = "" }
                     }
@@ -177,9 +186,10 @@ struct SessionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.displayTitle).azaFont(.body, mono: true).lineLimit(1)
                 HStack(spacing: 6) {
-                    Text(session.date)
+                    Text(session.date).fixedSize()
                     if !session.mode.isEmpty { Text(session.mode) }
                     if let r = session.rating, r > 0 { Text(String(repeating: "★", count: r)).foregroundStyle(.tint) }
+                    if session.failed { Text("✕").accessibilityLabel("Ratée").help("Séance ratée") }
                     if session.toRework { Text("↻") }
                     if session.releasePotential { Text("◆").foregroundStyle(.tint) }
                 }
@@ -191,6 +201,7 @@ struct SessionRow: View {
             }
         }
         .padding(.vertical, 2)
+        .opacity(session.failed ? 0.55 : 1)
     }
 }
 
@@ -252,6 +263,18 @@ struct SessionEditor: View {
                     Toggle("Potentiel release", isOn: $session.releasePotential)
                 }
             } header: { header("Séance #\(session.id)") }
+
+            // Sa propre section : au bout de la précédente, le Form coupait la dernière rangée de raisons.
+            Section {
+                Toggle("Séance ratée", isOn: $session.failed)
+                    .help("Gardée à part : plus proposée à la reprise, et sans effet sur les moyennes de notes. Le temps joué compte.")
+                if session.failed {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Pourquoi").azaFont(.caption).foregroundStyle(.secondary)
+                        FlowToggles(options: Vocab.failReasons, values: $session.failReasons, columns: 3)
+                    }
+                }
+            }
 
             VigieTakesView(session: $session)
 
@@ -419,25 +442,41 @@ struct ListField: View {
 struct FlowToggles: View {
     let options: [String]
     @Binding var values: [String]
+    /// Nombre de colonnes fixe ; sinon, autant que la largeur en permet.
+    var columns: Int? = nil
     @Environment(\.azaStyle) private var style
     var body: some View {
         let all = options + values.filter { !options.contains($0) }
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 5)], alignment: .leading, spacing: 5) {
-            ForEach(all, id: \.self) { o in
-                let on = values.contains(o)
-                Button {
-                    if on { values.removeAll { $0 == o } } else { values.append(o) }
-                } label: {
-                    Text(o).lineLimit(1).azaFont(.callout)
-                        .padding(.horizontal, 9).padding(.vertical, 3)
-                        .frame(maxWidth: .infinity)
-                        .foregroundStyle(on ? Color.white : Color.primary)
-                        .background(Capsule().fill(on ? style.accent : Color.secondary.opacity(0.14)))
-                        .contentShape(Capsule())
+        if let n = columns {
+            VStack(spacing: 5) {
+                ForEach(Array(stride(from: 0, to: all.count, by: n)), id: \.self) { i in
+                    HStack(spacing: 5) {
+                        ForEach(0..<n, id: \.self) { k in
+                            if i + k < all.count { chip(all[i + k]) } else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
+            }
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 5)], alignment: .leading, spacing: 5) {
+                ForEach(all, id: \.self) { chip($0) }
             }
         }
+    }
+
+    private func chip(_ o: String) -> some View {
+        let on = values.contains(o)
+        return Button {
+            if on { values.removeAll { $0 == o } } else { values.append(o) }
+        } label: {
+            Text(o).lineLimit(1).azaFont(.callout)
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(on ? Color.white : Color.primary)
+                .background(Capsule().fill(on ? style.accent : Color.secondary.opacity(0.14)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 

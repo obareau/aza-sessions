@@ -23,9 +23,9 @@ public struct ProjectSummary: Sendable {
     /// Les séances du projet, la plus récente d'abord.
     public var sessions: [Session] = []
     public var minutes = 0
-    /// Moyenne des seules séances notées.
+    /// Moyenne des seules séances notées, sans les ratées.
     public var rating: Double?
-    public var rework = 0, release = 0
+    public var rework = 0, release = 0, failed = 0
     /// Minutes jouées par mois (« AAAA-MM »), mois vides compris.
     public var monthly: [(month: String, minutes: Int)] = []
     /// Morceaux travaillés sur plusieurs séances du projet, dans l'ordre joué ;
@@ -36,8 +36,8 @@ public struct ProjectSummary: Sendable {
     public var last: String? { sessions.first?.date }
 
     /// La séance à reprendre : la dernière qui a du matériel. Une fiche créée
-    /// à l'instant, encore vide, ne ferait rien reprendre.
-    public var resumable: Session? { sessions.first { $0.sessionType == "music" && !$0.allGear.isEmpty } }
+    /// à l'instant, encore vide, ne ferait rien reprendre ; une ratée non plus.
+    public var resumable: Session? { sessions.first { $0.sessionType == "music" && !$0.failed && !$0.allGear.isEmpty } }
 }
 
 public extension AZAData {
@@ -54,9 +54,10 @@ public extension AZAData {
         var out = ProjectSummary()
         out.sessions = sessions.filter { $0.projectId == id }.sorted { ($0.date, $0.id) > ($1.date, $1.id) }
         out.minutes = out.sessions.compactMap(\.durationMin).reduce(0, +)
-        let notes = out.sessions.compactMap(\.rating).filter { $0 > 0 }
+        let notes = out.sessions.filter { !$0.failed }.compactMap(\.rating).filter { $0 > 0 }
         if !notes.isEmpty { out.rating = Double(notes.reduce(0, +)) / Double(notes.count) }
         out.rework = out.sessions.filter(\.toRework).count
+        out.failed = out.sessions.filter(\.failed).count
         out.release = out.sessions.filter(\.releasePotential).count
 
         var byMonth: [String: Int] = [:]

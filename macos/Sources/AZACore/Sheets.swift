@@ -108,6 +108,7 @@ public enum Sheets {
         var flags: [String] = []
         if s.toRework { flags.append("À retravailler") }
         if s.releasePotential { flags.append("Potentiel release") }
+        if s.failed { flags.append(esc(s.failText)) }
         let list = { (a: [String]) in a.joined(separator: ", ") }
         var b = header("Journal de Sessions — Fiche de séance", meta: ["Séance #\(s.id)", "v\(version)"])
         b += "<h1>\(esc(s.displayTitle))</h1><div class=\"sub\">\(sub.joined())</div>"

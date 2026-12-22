@@ -165,6 +165,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.25.0** | **Séance ratée** : la garder à part au lieu de l'effacer, avec le pourquoi (fatigue, trop de réglages, souci technique…). Grisée dans la liste, plus proposée à la reprise, sans effet sur les moyennes de notes ; Statistiques montre ce qui revient. |
 | **1.24.0** | **Contrainte du jour** : une seule stratégie oblique, la même du matin au soir (elle change à 5 h) et sur tous les Mac, dans le bandeau, Ce soir, la feuille d'atelier et chaque nouvelle séance. Un clic pour la jouer, et le bandeau montre la séance du jour. |
 | **1.23.0** | **Vue projet** : bilan (séances, durée, note, à retravailler, potentiels release), temps joué par mois, morceaux suivis, statut en cours / en pause / sorti ; créer une séance dans le projet ou reprendre la dernière. |
 | **1.22.1** | **Correctifs** : Spark propose aussi le matériel du catalogue jamais joué (sauf fiches inactives ou « Hors tirage »). Le récap IA s'adresse par défaut à l'Ollama du Mac, et dit quoi faire quand le modèle manque ou demande un compte. |

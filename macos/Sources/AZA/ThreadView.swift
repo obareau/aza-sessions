@@ -87,7 +87,7 @@ struct ThreadView: View {
     private func facts(_ s: Session, takes n: Int) -> String {
         [s.date, s.durationMin.map { "\($0) min" } ?? "", String(repeating: "★", count: s.rating ?? 0),
          String(repeating: "⚡", count: s.energyLevel ?? 0), n > 0 ? "\(n) prise\(n > 1 ? "s" : "")" : "",
-         s.toRework ? "↻" : "", s.releasePotential ? "◆" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+         s.failed ? "✕ ratée" : "", s.toRework ? "↻" : "", s.releasePotential ? "◆" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func load(_ list: [Session]) async {

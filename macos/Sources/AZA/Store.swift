@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.24.0"
+    static let version = "1.25.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -161,20 +161,20 @@ final class Store: ObservableObject {
 
     /// Termine la séance en cours : crée la séance (durée, matériel, notes, prise) et lance le récap.
     @discardableResult
-    func finishLive(prefs: Prefs) -> Int? {
+    func finishLive(prefs: Prefs, failed: Bool = false) -> Int? {
         guard let l = data.live else { return nil }
         var s = Session(id: data.nextSessionId(), date: String(l.startedAt.prefix(10)))
         if let start = l.startDate { s.durationMin = max(1, Int(Date().timeIntervalSince(start) / 60)) }
         s.machines = l.machines; s.effects = l.effects; s.daws = l.daws; s.synthsIOS = l.synthsIOS
         s.plugins = l.plugins; s.mode = l.mode; s.intention = l.intention; s.oblique = l.oblique
-        s.projectId = l.projectId; s.comments = l.notes
+        s.projectId = l.projectId; s.comments = l.notes; s.failed = failed
         data.linkResumed(&s, from: l)
         data.keepSparks(&s, from: l)
         s.audioFile = data.takeName(for: s)
         data.sessions.append(s)
         data.live = nil
         // Comme /new?from_live=1 de l'app web : le récap part en fond, la séance est déjà enregistrée.
-        if prefs.recapAfterLive { generateRecap(s.id, baseURL: prefs.ollamaURL, model: prefs.ollamaModel) }
+        if prefs.recapAfterLive && !failed { generateRecap(s.id, baseURL: prefs.ollamaURL, model: prefs.ollamaModel) }
         return s.id
     }
 

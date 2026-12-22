@@ -120,9 +120,9 @@ public extension AZAData {
                              "effects", "daws", "synths_ios", "ipad", "zynthian", "plugins", "patches", "audio_file",
                              "timestamps", "rating", "tags", "character", "lore_link", "to_rework", "release_potential",
                              "tempo", "tonality", "signal_routing", "microfreak_algo", "influences", "oblique", "comments",
-                             "recap_claude", "project_title"]
+                             "recap_claude", "project_title", "failed", "fail_reasons"]
 
-    /// CSV des séances (mêmes colonnes que l'app web), BOM UTF-8 pour Excel / Numbers.
+    /// CSV des séances (colonnes de l'app web, puis celles de l'app native), BOM UTF-8 pour Excel / Numbers.
     func csv() -> String {
         func q(_ s: String) -> String {
             s.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" })
@@ -136,7 +136,8 @@ public extension AZAData {
                        j(s.machines), j(s.effects), j(s.daws), j(s.synthsIOS), j(s.ipad), j(s.zynthian), j(s.plugins),
                        s.patches, s.audioFile, s.timestamps, n(s.rating), j(s.tags), j(s.character), s.loreLink,
                        s.toRework ? "1" : "0", s.releasePotential ? "1" : "0", s.tempo, s.tonality, s.signalRouting,
-                       s.microfreakAlgo, j(s.influences), s.oblique, s.comments, s.recapClaude, project(s.projectId)?.title ?? ""]
+                       s.microfreakAlgo, j(s.influences), s.oblique, s.comments, s.recapClaude, project(s.projectId)?.title ?? "",
+                       s.failed ? "1" : "0", s.failed ? j(s.failReasons) : ""]
             lines.append(row.map(q).joined(separator: ","))
         }
         return "\u{FEFF}" + lines.joined(separator: "\r\n") + "\r\n"

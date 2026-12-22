@@ -994,5 +994,30 @@ check(cj.session(ofConstraint: cjT, now: Clock.stampDate("2026-12-23 01:00:00")!
       && cj.session(ofConstraint: "autre", now: Clock.stampDate("2026-12-23 01:00:00")!) == nil, "contrainte : séance du jour, après minuit aussi")
 check(cj.draw().oblique == cj.dailyOblique(), "contrainte : le tirage de Ce soir la reprend")
 
+// Séance ratée
+var ra = AZAData()
+for i in 1...8 {
+    var s = Session(id: i, date: "2026-12-0\(i)"); s.machines = ["NTS-1"]; s.durationMin = 10; s.rating = 4; s.projectId = 1
+    if i > 3 { s.failed = true; s.rating = 1; s.failReasons = i % 2 == 0 ? ["Fatigue"] : ["Fatigue", "Interrompue"]; s.releasePotential = true }
+    ra.sessions.append(s)
+}
+ra.projects = [Project(id: 1, title: "P")]
+let raSt = ra.stats(today: Clock.day("2026-12-08")!)!
+check(raSt.failed.map(\.id) == [8, 7, 6, 5, 4] && raSt.failReasons.map(\.0) == ["Fatigue", "Interrompue"] && raSt.failReasons.map(\.1) == [5, 2], "ratée : raisons comptées")
+check(raSt.failGear.count == 1 && raSt.failGear[0].failed == 5 && raSt.failGear[0].total == 8, "ratée : matériel, sur toutes ses séances")
+check(raSt.totalMinutes == 80 && raSt.streak == 8 && raSt.total == 8, "ratée : compte dans le temps et la série")
+check(raSt.ratingDist[0].1 == 0 && raSt.ratingDist[3].1 == 3 && raSt.monthlyRating.isEmpty && raSt.best?.failed == false, "ratée : hors des notes")
+let raP = ra.summary(project: 1)
+check(raP.failed == 5 && raP.rating == 4 && raP.minutes == 80 && raP.resumable?.id == 3, "ratée : bilan du projet, reprise de la dernière réussie")
+check(ra.resumeCandidates().isEmpty, "ratée : pas proposée à la reprise")
+var raW = ra; raW.sessions[7].toRework = true
+check(raW.resumeCandidates().map(\.id) == [8], "ratée : proposée si elle est aussi à retravailler")
+raW.sessions[7].failed = false
+check(raW.stats()!.failGear.isEmpty && raW.stats()!.failed.count == 4, "ratée : pas de tendance sous 5, raisons ignorées une fois décochée")
+let raJ = try JSONDecoder().decode(AZAData.self, from: JSONEncoder().encode(ra))
+let raO = try JSONDecoder().decode(Session.self, from: Data(#"{"id": 3, "date": "2026-12-01"}"#.utf8))
+check(raJ == ra && !raO.failed && raO.failReasons.isEmpty, "ratée : JSON, et fichier d'avant la 1.25")
+check(ra.csv().contains("fail_reasons\r\n") && ra.csv().contains("1,\"Fatigue, Interrompue\"\r\n") && ra.sessions[4].failText == "Séance ratée : fatigue, interrompue", "ratée : exports")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

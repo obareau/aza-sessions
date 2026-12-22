@@ -280,9 +280,11 @@ struct LiveView: View {
                 HStack {
                     Button { finish() } label: { Label("Terminer → créer la séance", systemImage: "checkmark.circle") }
                         .buttonStyle(.borderedProminent)
+                    Button { finish(failed: true) } label: { Label("Garder comme ratée", systemImage: "xmark.circle") }
+                        .help("Enregistre la séance, à part. Tu pourras dire pourquoi dans sa fiche.")
                     Spacer()
                     Button("Abandonner", role: .destructive) {
-                        if Panels.confirm("Abandonner la séance en cours ?", "Les notes en direct seront perdues.",
+                        if Panels.confirm("Abandonner la séance en cours ?", "Rien ne sera gardé, ni la séance ni ses notes. « Garder comme ratée » enregistre les deux.",
                                           ok: "Abandonner") { store.data.live = nil }
                     }
                 }
@@ -301,8 +303,8 @@ struct LiveView: View {
         }
     }
 
-    func finish() {
-        if let id = store.finishLive(prefs: prefs) { nav.open(session: id) }
+    func finish(failed: Bool = false) {
+        if let id = store.finishLive(prefs: prefs, failed: failed) { nav.open(session: id) }
     }
 }
 
