@@ -42,6 +42,8 @@ struct ProjectEditor: View {
                 }
             } header: { Text("BILAN").azaHeading() }
 
+            DiscView(project: $project, openSession: openSession).id(project.id)
+
             // Un seul mois ne montre aucune évolution.
             if sum.monthly.count > 1 && sum.minutes > 0 {
                 Section {
@@ -60,7 +62,20 @@ struct ProjectEditor: View {
             Section {
                 if sum.sessions.isEmpty { Text("Aucune séance dans ce projet.").foregroundStyle(.secondary) }
                 ForEach(sum.sessions) { s in
-                    Button { openSession(s.id) } label: { SessionRow(session: s) }.buttonStyle(.plain)
+                    HStack {
+                        Button { openSession(s.id) } label: {
+                            SessionRow(session: s).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if let i = project.tracks.firstIndex(where: { $0.sessionId == s.id }) {
+                            Text("n° \(i + 1)").azaFont(.caption, mono: true).foregroundStyle(.tint).fixedSize()
+                                .help("Morceau \(i + 1) du disque")
+                        } else if s.sessionType == "music" {
+                            Button("+ Disque") { project.addToDisc(s) }
+                                .buttonStyle(.borderless).azaFont(.caption).fixedSize()
+                                .help("Mettre cette séance au bout du disque")
+                        }
+                    }
                 }
             } header: { Text("SÉANCES · \(sum.sessions.count)").azaHeading() }
         }

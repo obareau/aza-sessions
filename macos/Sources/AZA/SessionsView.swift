@@ -200,6 +200,8 @@ struct SessionRow: View {
                 }
             }
         }
+        // La barre de couleur s'étire : sans ceci, elle prend la hauteur des autres lignes d'un Form.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 2)
         .opacity(session.failed ? 0.55 : 1)
     }
@@ -446,10 +448,15 @@ struct MultiLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).azaFont(.caption).foregroundStyle(.secondary)
-            TextEditor(text: $text)
-                .azaFont(.body, mono: true)
-                .frame(minHeight: minHeight)
-                .scrollContentBackground(.hidden)
+            // C'est le texte caché qui donne la hauteur. Un TextEditor seul prend
+            // toute celle qu'il trouve : dans un Form, il la prenait aux autres
+            // lignes, qui se chevauchaient.
+            Text(text + "\n").azaFont(.body, mono: true)
+                .padding(.horizontal, 5)
+                .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+                .fixedSize(horizontal: false, vertical: true)
+                .hidden()
+                .overlay { TextEditor(text: $text).azaFont(.body, mono: true).scrollContentBackground(.hidden) }
                 .padding(4)
                 .background(RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: .textBackgroundColor)))
         }

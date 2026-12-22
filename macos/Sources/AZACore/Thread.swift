@@ -40,9 +40,17 @@ extension AZAData {
     /// qu'elle reprenait : le suivi du morceau ne se coupe pas en deux.
     public mutating func removeSession(_ id: Int) {
         let parent = sessions.first { $0.id == id }?.linkedSession
+        let gone = sessions.first { $0.id == id }?.displayTitle ?? ""
         sessions.removeAll { $0.id == id }
         for i in sessions.indices where sessions[i].linkedSession == id {
             sessions[i].linkedSession = parent == sessions[i].id ? nil : parent
+        }
+        // Un morceau du disque reste, avec son titre ; il a perdu sa prise.
+        for p in projects.indices {
+            for t in projects[p].tracks.indices where projects[p].tracks[t].sessionId == id {
+                projects[p].tracks[t].sessionId = nil
+                if projects[p].tracks[t].title.isEmpty { projects[p].tracks[t].title = gone }
+            }
         }
         if live?.linkedSession == id { live?.linkedSession = parent }
     }

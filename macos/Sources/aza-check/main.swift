@@ -1037,5 +1037,41 @@ let tapJ = try JSONDecoder().decode(LiveSession.self, from: JSONEncoder().encode
 var tapS = Session(id: 1, date: "2026-12-01"); tapS.tempo = "128"
 check(tapJ.tempo == "92" && AZAData().live(resuming: tapS).tempo == "128", "tap : tempo gardé en direct, repris avec la séance")
 
+// Le disque
+var dq = AZAData()
+dq.projects = [Project(id: 1, title: "Relais")]
+for i in 1...3 { var s = Session(id: i, date: "2026-12-0\(i)"); s.title = i == 2 ? "" : "M\(i)"; dq.sessions.append(s) }
+for s in dq.sessions { dq.projects[0].addToDisc(s) }
+dq.projects[0].addToDisc(dq.sessions[0])
+check(dq.projects[0].tracks.map(\.sessionId) == [1, 2, 3] && dq.title(of: dq.projects[0].tracks[1]) == "2026-12-02", "disque : une séance une seule fois, titre repris")
+dq.projects[0].moveTrack(3, by: -1); dq.projects[0].moveTrack(1, by: -1)
+check(dq.projects[0].tracks.map(\.id) == [1, 3, 2], "disque : ordre, sans sortir de la liste")
+dq.projects[0].addToDisc(file: URL(fileURLWithPath: NSHomeDirectory() + "/Music/Mix final.wav"))
+check(dq.projects[0].tracks[3].file == "~/Music/Mix final.wav" && dq.projects[0].tracks[3].title == "Mix final" && dq.projects[0].tracks[3].id == 4, "disque : fichier audio")
+func dqTake(_ id: String, star: Bool = false) -> VigieTake? {
+    let dir = work.appendingPathComponent("disque-\(id)"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    try? Data().write(to: dir.appendingPathComponent("a.wav"))
+    let u = dir.appendingPathComponent("a.vigie.json")
+    try? Data(#"{"id": "\#(id)", "date": "2026-12-01T20:00:00Z", "files": ["a.wav"], "seconds": 90, "star": \#(star)}"#.utf8).write(to: u)
+    return VigieLink.read(u)
+}
+let dqTakes = [dqTake("a", star: true), dqTake("b", star: true), dqTake("c")].compactMap { $0 }
+var dqT = dq.projects[0].tracks[0]
+check(dqTakes.count == 3 && dqT.pick(dqTakes)?.id == "b" && dqT.pick([dqTakes[2]])?.id == "c" && dqT.pick([]) == nil, "disque : dernière prise ★, sinon la dernière")
+dqT.takeId = "a"
+check(dqT.pick(dqTakes)?.id == "a" && dqT.pick(Array(dqTakes.dropFirst()))?.id == "b", "disque : prise choisie, et sa disparition")
+check(dqT.audio(takes: dqTakes) { _ in nil }?.id == "disque-1" && dqT.audio(takes: dqTakes) { _ in nil }?.seconds == 90, "disque : son d'une prise")
+dqT.file = "~/Music/x.wav"
+check(dqT.audio(takes: dqTakes) { _ in 42 }?.seconds == 42 && dqT.audio(takes: dqTakes) { _ in nil } == nil, "disque : le fichier passe avant la prise, et peut manquer")
+check(dq.projects[0].discTodo(audio: [1, 2]) == "Reste : 4 à travailler · 2 sans son", "disque : ce qui reste")
+var dqP = dq.projects[0]; dqP.tracks.indices.forEach { dqP.tracks[$0].status = "pret" }
+check(dqP.discTodo(audio: [1, 2, 3, 4]) == "Tout est prêt" && Project(id: 9, title: "").discTodo(audio: []) == "", "disque : prêt, ou vide")
+check(dq.discText(dq.projects[0], seconds: [1: 60, 3: 75]) == "Relais\n\n1. M1 — 1:00\n2. M3 — 1:15\n3. 2026-12-02\n4. Mix final\n\nDurée : 2:15", "disque : liste en texte")
+var dqD = dq; dqD.removeSession(2)
+check(dqD.projects[0].tracks.count == 4 && dqD.projects[0].tracks[2].sessionId == nil && dqD.projects[0].tracks[2].title == "2026-12-02", "disque : séance supprimée, morceau gardé")
+let dqJ = try JSONDecoder().decode(AZAData.self, from: JSONEncoder().encode(dq))
+let dqO = try JSONDecoder().decode(Project.self, from: Data(#"{"id": 1, "title": "x"}"#.utf8))
+check(dqJ == dq && dqO.tracks.isEmpty, "disque : JSON, et projet d'avant la 1.27")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

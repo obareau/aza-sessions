@@ -1,7 +1,7 @@
 # ROADMAP — AZA
 
 > Carte des possibles : pas un backlog, pas de deadlines.
-> Mis à jour : 2026-12-22 (app native **1.26.0**)
+> Mis à jour : 2026-12-22 (app native **1.27.0**)
 
 Ce fichier dit ce qui reste ouvert et ce qui est écarté, avec la raison. Ce qui est livré est
 dans le tableau « Nouveautés » du [README](README.md) (app native) et dans le
@@ -30,6 +30,7 @@ Livré et testé sur des données de démo seulement. Une vraie jam vaut mieux q
 - [ ] L'écoute enchaînée du suivi, à l'oreille : les prises de démo sont silencieuses (1.21).
 - [ ] Le menu 🔗 des jams, le lien « Jouée le… » de Spark, la fiche de rappel avec une idée (1.20, 1.22).
 - [ ] Le tap tempo en vrai rythme, à la souris et avec ⌘T (1.26) : seul le calcul est vérifié.
+- [ ] Les menus du disque (état, choix de la prise ou du fichier, retirer) et son écoute à l'oreille (1.27).
 - [ ] Un récap IA complet : `qwen3.5:cloud` demande un compte (`ollama signin`), ou un modèle local.
 
 ## À corriger

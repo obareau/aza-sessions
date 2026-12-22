@@ -43,7 +43,7 @@ struct ProjectsView: View {
             Button {
                 guard let id = selection, let p = store.data.projects.first(where: { $0.id == id }),
                       Panels.confirm("Supprimer le projet « \(p.title) » ?",
-                                     "Les séances sont conservées, sans projet.", ok: "Supprimer") else { return }
+                                     "Les séances sont conservées, sans projet." + (p.tracks.isEmpty ? "" : " L'ordre et les titres du disque sont perdus."), ok: "Supprimer") else { return }
                 selection = nil
                 store.data.projects.removeAll { $0.id == id }
                 for i in store.data.sessions.indices where store.data.sessions[i].projectId == id {

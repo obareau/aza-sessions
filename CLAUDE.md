@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.26.0** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.27.0** au 2026-12-22). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.26.0**.
+publiée est **macos-v1.27.0**.
 
 ### Points connus
 
@@ -229,8 +229,15 @@ lire. Le matériel des ratées n'apparaît qu'à partir de `Stats.minPoints` rat
 horloge MIDI (refusé). L'heure vient de l'événement (`NSEvent.timestamp`). Un seul `TapButton` par
 écran, à cause du raccourci. `LiveSession.tempo` passe à la séance créée.
 
-⚠️ **Puces dans un `Form`** : une grille de puces (`FlowToggles`) mêlée à d'autres lignes déborde sur
-ses voisines ou perd sa dernière rangée. Lui donner sa propre `Section` et `columns: 3`.
+**Le disque** (1.27.0, `Disc.swift`, `DiscView`) : `Project.tracks`, dans l'ordre. Un morceau joue son
+`file` s'il en a un, sinon la prise `takeId`, sinon la dernière prise ★, sinon la dernière. AZA ne
+copie aucun fichier audio. Supprimer une séance garde le morceau (`removeSession`).
+
+⚠️ **Hauteurs dans un `Form`** : une vue étirable (`TextEditor`, forme sans hauteur) prend celle des
+autres lignes, qui se tassent ou se chevauchent. Texte long : `MultiLine`, dont la hauteur vient d'un
+texte caché. Autres lignes : `.fixedSize(horizontal: false, vertical: true)`. Une liste qui grandit
+(le disque) va dans un seul `VStack`. Grilles de puces (`FlowToggles`) : leur propre `Section`,
+`columns: 3`.
 
 ### Fonctions retirées ou refusées — ne pas reproposer
 

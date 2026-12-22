@@ -165,6 +165,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.27.0** | **Le disque** : dans un projet, choisir les morceaux, leur ordre, leur prise ou leur mix, voir la durée et ce qui reste à faire, et écouter le tout d'une traite. Les zones de texte des fiches prennent la hauteur de leur texte, et n'écrasent plus les lignes voisines. |
 | **1.26.0** | **Tap tempo** : frapper le rythme au clic ou avec ⌘T, dans la fiche et pendant la séance en direct, qui a maintenant son tempo. Reprendre une séance reprend aussi le sien. Les puces « Caractère » ont leur section et ne débordent plus sur les lignes voisines. |
 | **1.25.0** | **Séance ratée** : la garder à part au lieu de l'effacer, avec le pourquoi (fatigue, trop de réglages, souci technique…). Grisée dans la liste, plus proposée à la reprise, sans effet sur les moyennes de notes ; Statistiques montre ce qui revient. |
 | **1.24.0** | **Contrainte du jour** : une seule stratégie oblique, la même du matin au soir (elle change à 5 h) et sur tous les Mac, dans le bandeau, Ce soir, la feuille d'atelier et chaque nouvelle séance. Un clic pour la jouer, et le bandeau montre la séance du jour. |
