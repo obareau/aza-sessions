@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.22.0** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.22.1** au 2026-12-22). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,14 +127,13 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.22.0**.
+publiée est **macos-v1.22.1**.
 
 ### Points connus
 
-- ⚠️ Le serveur Ollama **par défaut** du récap IA est encore `http://192.168.1.100:11434`
-  (`Recap.defaultURL`, `Exports.swift`), c'est-à-dire Roblab, mort. Le réglage se change dans
-  Réglages › Obsidian & IA ; le défaut reste à corriger. Les échecs du récap sont toujours
-  affichés (leçon du recap web resté mort en silence).
+- Récap IA : par défaut l'Ollama du Mac (`Recap.defaultURL`, `http://localhost:11434`, depuis
+  1.22.1) et `qwen3.5:cloud`, un modèle cloud qui demande `ollama signin`. Les échecs du récap sont
+  toujours affichés, avec quoi faire (leçon du recap web resté mort en silence).
 
 ---
 
@@ -286,9 +285,8 @@ Vocabulaire du lore : « pilier » est banni, dire « point d'appui » ou « soc
 **En ouvrant ce projet**, lire `ROADMAP.md` : il porte ce qui reste à faire et, sous
 « Demandes externes (Argus) », ce que d'autres projets attendent d'ici.
 
-ℹ️ Au 2026-12-06, le `ROADMAP.md` est resté à l'état de l'app web (mis à jour le 2026-09-27)
-et **n'a pas de section pour l'app native**. Y ajouter ce qui concerne `macos/` plutôt que de
-le chercher ailleurs.
+ℹ️ Le `ROADMAP.md` a été réécrit pour l'app native le 2026-12-22 : à éprouver, à corriger, idées
+ouvertes, écarté. Ce qui est livré n'y va pas, mais dans le tableau « Nouveautés » du README.
 
 **Avant de finir**, le mettre à jour dans le même commit que le code :
 

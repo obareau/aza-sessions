@@ -238,10 +238,17 @@ public extension AZAData {
             for (kp, icon, kind, setup) in [(\Session.machines, "⚙", "Machine sous-utilisée", Spark.Setup.machine),
                                      (\Session.effects, "~", "Effet hardware oublié", .effect),
                                      (\Session.synthsIOS, "📱", "Synthé iOS à explorer", .synthIOS)] {
-                let u = usage(kp)
-                if let pick = u.filter({ Double($0.value) < threshold }).keys.randomElement() {
+                // Depuis le catalogue, pour voir aussi ce qui n'a jamais été joué.
+                let type = GearField.allCases.first { $0.keyPath == kp }?.catalogueType
+                let u = Dictionary(usage(kp).map { ($0.key.lowercased(), $0.value) }, uniquingKeysWith: +)
+                let rare = catalogue.filter {
+                    $0.active && !$0.noDraw && $0.type == type && Double(u[$0.name.lowercased()] ?? 0) < threshold
+                }
+                if let pick = rare.randomElement()?.name {
+                    let n = u[pick.lowercased()] ?? 0, e = kp == \Session.machines ? "e" : ""
                     out.append(Spark(icon: icon, kind: kind, text: pick,
-                                     sub: "Utilisé\(kp == \Session.machines ? "e" : "") dans \(u[pick]!) session\(pl(u[pick]!)) sur \(total)", setup: setup))
+                                     sub: n == 0 ? "Jamais utilisé\(e) dans tes \(total) sessions"
+                                                 : "Utilisé\(e) dans \(n) session\(pl(n)) sur \(total)", setup: setup))
                 }
             }
             let usedI = Set(sessions.map(\.intention))

@@ -165,6 +165,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.22.1** | **Correctifs** : Spark propose aussi le matériel du catalogue jamais joué (sauf fiches inactives ou « Hors tirage »). Le récap IA s'adresse par défaut à l'Ollama du Mac, et dit quoi faire quand le modèle manque ou demande un compte. |
 | **1.22.0** | **Spark ↔ séance** : une idée démarre une séance (matériel, intention, caractère ou stratégie déjà en place) ou rejoint celle en cours ; la séance garde l'idée dont elle est née, et Spark montre quand une idée a déjà été jouée. |
 | **1.21.0** | **Suivi du morceau** : la fiche d'une séance liée à d'autres montre toute la suite, de la première jam à la dernière reprise, avec l'écoute des prises Vigie dans l'ordre et « Reprendre la dernière ». |
 | **1.20.0** | **Jams Vigie** : rattacher une jam à une séance déjà créée (et la détacher), matériel coché quand une piste porte son nom, et une jam qui passe minuit reste une seule jam. |
@@ -403,25 +404,7 @@ La base SQLite vit dans un volume persistant monté sur `/data`.
 
 ## Roadmap
 
-### v3.3.x — Patcher : polish & puissance
-- Connexions multi-type simultanées (audio + MIDI sur le même câble)
-- Snap-to-grid optionnel
-- Dupliquer un layout
-- Minimap / vue d'ensemble sur les grands patches
-
-### v3.4.x — Sessions : enrichissement
-- Lecteur audio intégré (Web Audio API, waveform)
-- BPM / tonalité dans les filtres de recherche
-
-### v3.5.x — Vue Projet & Timeline
-- Timeline visuelle des sessions par projet (Chart.js ou SVG)
-- Page projet dédiée — durée totale, statut WIP / released
-- Lien patch ↔ plusieurs sessions (relation 1-n)
-
-### v4.x — Intégrations
-- Export direct vers Obsidian via plugin AZA (WebSocket ou dossier watch)
-- API REST légère pour scripting externe (Shortcuts iOS, mobile)
-- PWA / offline-first
+Ce qui reste ouvert, ce qui est écarté et pourquoi : [`ROADMAP.md`](ROADMAP.md).
 
 ---
 

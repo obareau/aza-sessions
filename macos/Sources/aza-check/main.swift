@@ -933,5 +933,21 @@ let skOld = try! JSONDecoder().decode(LiveSession.self, from: Data("{\"startedAt
 check(skOld.sparks.isEmpty && skOld.character.isEmpty, "spark : ancien fichier relu")
 check(skd.sparks().first { $0.kind == "Stratégie AZA" }?.setup == .oblique, "spark : stratégie jouable")
 
+// Spark : le matériel jamais joué, pris dans le catalogue
+var skg = AZAData()
+func gi(_ id: Int, _ t: String, _ n: String) -> GearItem { GearItem(id: id, type: t, name: n) }
+skg.catalogue = [gi(1, "machine", "Usée"), gi(2, "machine", "Neuve"), gi(3, "machine", "Éteinte"), gi(4, "machine", "Carte son"), gi(5, "effet", "Pédale")]
+skg.catalogue[2].active = false; skg.catalogue[3].noDraw = true
+skg.sessions = (1...4).map { var s = Session(id: $0, date: "2026-12-0\($0)"); s.machines = ["usée"]; return s }
+let skgS = (0..<20).flatMap { _ in skg.sparks() }
+check(Set(skgS.filter { $0.setup == .machine }.map(\.text)) == ["Neuve"] && Set(skgS.filter { $0.setup == .effect }.map(\.text)) == ["Pédale"],
+      "spark : matériel jamais joué proposé ; ni inactif, ni hors tirage, ni déjà courant")
+check(skgS.first { $0.setup == .machine }?.sub == "Jamais utilisée dans tes 4 sessions", "spark : dit « jamais utilisée »")
+skg.sessions += (5...8).map { Session(id: $0, date: "2026-12-0\($0)") }; skg.sessions[4].machines = ["Neuve"]
+check((0..<20).flatMap { _ in skg.sparks() }.filter { $0.setup == .machine }.allSatisfy { $0.sub == "Utilisée dans 1 session sur 8" }, "spark : matériel peu joué toujours proposé")
+check(Recap.defaultURL == "http://localhost:11434", "récap : Ollama du Mac par défaut")
+if case .failure(let e) = Recap.parse(Data("{\"error\":\"Unauthorized\"}".utf8), status: 401) { check(e.message.contains("ollama signin"), "récap : compte à connecter") } else { check(false, "récap : 401") }
+if case .failure(let e) = Recap.parse(Data("{\"error\":\"model not found\"}".utf8), status: 404) { check(e.message.contains("ollama pull"), "récap : modèle absent") } else { check(false, "récap : 404") }
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

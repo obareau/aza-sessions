@@ -7,7 +7,8 @@ import Foundation
 // inexistant). Ici chaque échec remonte un message lisible.
 
 public enum Recap {
-    public static let defaultURL = "http://192.168.1.100:11434"
+    /// L'Ollama du Mac. (Jusqu'à la 1.22.0 : Roblab, un serveur arrêté.)
+    public static let defaultURL = "http://localhost:11434"
     public static let defaultModel = "qwen3.5:cloud"
 
     static let music = """
@@ -92,6 +93,14 @@ public enum Recap {
         let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         if status != 200 {
             let msg = obj?["error"] as? String ?? String(data: data, encoding: .utf8) ?? ""
+            if status == 401 {
+                return .failure(RecapError(message: "Ollama refuse l'accès : un modèle cloud demande un compte connecté. "
+                    + "Lance « ollama signin » dans le Terminal, ou choisis un modèle local"))
+            }
+            if status == 404 {
+                return .failure(RecapError(message: "Ollama a répondu 404 : \(msg.prefix(200)). Installe-le avec « ollama pull », "
+                    + "ou choisis-en un autre dans Réglages › Obsidian & IA"))
+            }
             return .failure(RecapError(message: "Ollama a répondu \(status) : \(msg.prefix(200))"))
         }
         let text = (obj?["response"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

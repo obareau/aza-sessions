@@ -474,6 +474,7 @@ struct SettingsView: View {
                     .compactMap { $0["name"] as? String }
                 testResult = code != 200 ? "✗ HTTP \(code)"
                     : names.contains(model) ? "✓ serveur joignable, modèle « \(model) » présent"
+                    : model.hasSuffix("cloud") ? "✓ serveur joignable. « \(model) » est un modèle cloud : il demande un compte (« ollama signin »)"
                     : "⚠ serveur joignable, mais « \(model) » n'est pas dans ses modèles (\(names.count))"
             } catch {
                 testResult = "✗ \(error.localizedDescription)"
