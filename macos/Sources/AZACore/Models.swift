@@ -156,16 +156,18 @@ public struct Project: Codable, Identifiable, Hashable, Sendable {
     public var title: String
     public var description = ""
     public var color = "#D4380D"
+    /// `Project.Status`, en texte.
+    public var status = ""
     public var createdAt = Clock.stamp()
 
     public init(id: Int, title: String) { self.id = id; self.title = title }
 
-    enum CodingKeys: String, CodingKey { case id, title, description, color, createdAt }
+    enum CodingKeys: String, CodingKey { case id, title, description, color, status, createdAt }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(Int.self, forKey: .id)
         title = c.v(.title, ""); description = c.v(.description, "")
-        color = c.v(.color, "#D4380D"); createdAt = c.v(.createdAt, Clock.stamp())
+        color = c.v(.color, "#D4380D"); status = c.v(.status, ""); createdAt = c.v(.createdAt, Clock.stamp())
     }
 }
 

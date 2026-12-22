@@ -10,11 +10,13 @@ struct ProjectsView: View {
 
     var body: some View {
         HSplitView {
-            List(store.data.projects.sorted { $0.title.localizedCompare($1.title) == .orderedAscending },
+            List(store.data.projectsByStatus,
                  selection: $selection) { p in
                 HStack {
                     Circle().fill(Color(hex: p.color)).frame(width: 10, height: 10)
                     Text(p.title).azaFont(.body, mono: true)
+                        .foregroundStyle(p.state == .active ? .primary : .secondary)
+                    if p.state != .active { Text(p.state.label).azaFont(.caption2).foregroundStyle(.secondary) }
                     Spacer()
                     Text("\(store.data.sessions.filter { $0.projectId == p.id }.count)")
                         .foregroundStyle(.secondary).azaFont(.caption)
@@ -49,30 +51,6 @@ struct ProjectsView: View {
                 }
             } label: { Label("Supprimer", systemImage: "trash") }.disabled(selection == nil)
         }
-    }
-}
-
-struct ProjectEditor: View {
-    @EnvironmentObject var store: Store
-    @Binding var project: Project
-    var openSession: (Int) -> Void
-
-    var body: some View {
-        Form {
-            TextField("Titre", text: $project.title)
-            ColorPicker("Couleur", selection: Binding(get: { Color(hex: project.color) },
-                                                      set: { project.color = $0.hex }),
-                        supportsOpacity: false)
-            MultiLine("Description", text: $project.description, minHeight: 90)
-            Section("Séances") {
-                let list = store.data.sessions.filter { $0.projectId == project.id }.sorted { $0.date > $1.date }
-                if list.isEmpty { Text("Aucune séance").foregroundStyle(.secondary) }
-                ForEach(list) { s in
-                    Button { openSession(s.id) } label: { SessionRow(session: s) }.buttonStyle(.plain)
-                }
-            }
-        }
-        .formStyle(.grouped)
     }
 }
 

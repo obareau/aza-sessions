@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.22.1** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.23.0** au 2026-12-22). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.22.1**.
+publiée est **macos-v1.23.0**.
 
 ### Points connus
 
@@ -210,6 +210,10 @@ suites à la séance qu'elle reprenait. Écoute = prises ★, sinon la dernière
 **Spark ↔ séance** (1.22.0, `SparkLink.swift`) : `Session.sparks` et `LiveSession.sparks` gardent des
 `Spark.id` (« type|texte »), pas un numéro de fiche : modifier le texte d'une idée la rend « jamais
 jouée ». `Spark.setup` dit ce que l'idée préremplit ; ajouter une idée n'efface ni matériel ni notes.
+
+**Vue projet** (1.23.0, `ProjectSummary.swift`, `ProjectView.swift`) : tout est calculé depuis les
+séances du projet ; seul `Project.status` est stocké (`""` en cours, `pause`, `sorti` ; une valeur
+inconnue vaut en cours). Les morceaux sont les chaînes de `thread(of:)` limitées au projet.
 
 ### Fonctions retirées ou refusées — ne pas reproposer
 

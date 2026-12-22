@@ -949,5 +949,29 @@ check(Recap.defaultURL == "http://localhost:11434", "récap : Ollama du Mac par 
 if case .failure(let e) = Recap.parse(Data("{\"error\":\"Unauthorized\"}".utf8), status: 401) { check(e.message.contains("ollama signin"), "récap : compte à connecter") } else { check(false, "récap : 401") }
 if case .failure(let e) = Recap.parse(Data("{\"error\":\"model not found\"}".utf8), status: 404) { check(e.message.contains("ollama pull"), "récap : modèle absent") } else { check(false, "récap : 404") }
 
+// Vue projet
+var pj = AZAData()
+pj.projects = [Project(id: 1, title: "Zone"), Project(id: 2, title: "Alpha"), Project(id: 3, title: "Beta"), Project(id: 4, title: "Écho")]
+pj.projects[1].status = "sorti"; pj.projects[2].status = "pause"; pj.projects[3].status = "inconnu"
+check(pj.projectsByStatus.map(\.id) == [4, 1, 3, 2], "projet : en cours, en pause, puis sortis")
+for (id, date, min, note, link, proj) in [(1, "2026-11-10", 30, 4, nil, 1), (2, "2027-01-05", 45, nil, 1, 1), (3, "2027-01-20", nil, 5, nil, 1), (4, "2027-01-21", 60, 1, 2, 2), (5, "2026-12-01", 99, 0, nil, nil)]
+    as [(Int, String, Int?, Int?, Int?, Int?)] {
+    var s = Session(id: id, date: date); s.durationMin = min; s.rating = note; s.linkedSession = link; s.projectId = proj; pj.sessions.append(s)
+}
+pj.sessions[2].toRework = true
+let ps = pj.summary(project: 1)
+check(ps.sessions.map(\.id) == [3, 2, 1] && ps.minutes == 75 && ps.rating == 4.5 && ps.rework == 1 && ps.release == 0
+      && ps.first == "2026-11-10" && ps.last == "2027-01-20", "projet : bilan des séances")
+check(ps.monthly.map(\.month) == ["2026-11", "2026-12", "2027-01"] && ps.monthly.map(\.minutes) == [30, 0, 45], "projet : mois vide compris, passage d'année")
+check(ps.pieces.map { $0.map(\.id) } == [[1, 2]] && pj.summary(project: 2).pieces.isEmpty, "projet : morceaux, sans les séances d'un autre projet")
+check(ps.resumable == nil, "projet : rien à reprendre sans matériel")
+var pjR = pj; pjR.sessions[0].machines = ["NTS-1"]
+check(pjR.summary(project: 1).resumable?.id == 1, "projet : reprend la dernière séance avec du matériel")
+let pe = pj.summary(project: 3)
+check(pe.sessions.isEmpty && pe.rating == nil && pe.monthly.isEmpty && pe.first == nil, "projet : vide")
+let pOld = try! JSONDecoder().decode(Project.self, from: Data(#"{"id":7,"title":"Ancien"}"#.utf8))
+let pNew = try! JSONDecoder().decode(Project.self, from: JSONEncoder().encode(pj.projects[1]))
+check(pOld.state == .active && pNew.state == .released, "projet : statut enregistré, ancien fichier relu")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

@@ -165,6 +165,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.23.0** | **Vue projet** : bilan (séances, durée, note, à retravailler, potentiels release), temps joué par mois, morceaux suivis, statut en cours / en pause / sorti ; créer une séance dans le projet ou reprendre la dernière. |
 | **1.22.1** | **Correctifs** : Spark propose aussi le matériel du catalogue jamais joué (sauf fiches inactives ou « Hors tirage »). Le récap IA s'adresse par défaut à l'Ollama du Mac, et dit quoi faire quand le modèle manque ou demande un compte. |
 | **1.22.0** | **Spark ↔ séance** : une idée démarre une séance (matériel, intention, caractère ou stratégie déjà en place) ou rejoint celle en cours ; la séance garde l'idée dont elle est née, et Spark montre quand une idée a déjà été jouée. |
 | **1.21.0** | **Suivi du morceau** : la fiche d'une séance liée à d'autres montre toute la suite, de la première jam à la dernière reprise, avec l'écoute des prises Vigie dans l'ordre et « Reprendre la dernière ». |
