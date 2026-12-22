@@ -255,6 +255,8 @@ struct SessionEditor: View {
 
             VigieTakesView(session: $session)
 
+            ThreadView(session: session, onOpen: onOpen)
+
             Section {
                 ForEach(GearField.allCases, id: \.self) { f in
                     GearPicker(field: f, values: $session[dynamicMember: f.keyPath])
@@ -310,7 +312,11 @@ struct SessionEditor: View {
                 }
                 Picker("Séance liée", selection: $session.linkedSession) {
                     Text("Aucune").tag(Int?.none)
-                    ForEach(store.data.sessions.filter { $0.id != session.id }.sorted { $0.date > $1.date }) { s in
+                    // Sans ses propres suites : le lien ferait une boucle.
+                    let after = store.data.followUps(of: session.id)
+                    ForEach(store.data.sessions.filter {
+                        $0.id != session.id && (!after.contains($0.id) || $0.id == session.linkedSession)
+                    }.sorted { $0.date > $1.date }) { s in
                         Text("\(s.date) — \(s.displayTitle)").tag(Int?.some(s.id))
                     }
                 }

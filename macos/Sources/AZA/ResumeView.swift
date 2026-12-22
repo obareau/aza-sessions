@@ -74,11 +74,8 @@ struct ResumeView: View {
     }
 
     private func resume(_ s: Session) {
-        guard store.data.live == nil || Panels.confirm(
-            "Une séance est déjà en cours", "La remplacer par cette reprise ? Ses notes en direct seront perdues.",
-            ok: "Remplacer") else { return }
+        guard store.resume(s) else { return }
         player.stop()
-        store.data.live = store.data.live(resuming: s)
         nav.pane = .live
     }
 

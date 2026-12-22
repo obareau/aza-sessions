@@ -892,5 +892,24 @@ if let n = night.last {
           "minuit : durée d'une traite, séance du lendemain proposée")
 }
 
+// Suivi d'un morceau de séance en séance
+var th = AZAData()
+for (id, date, link) in [(1, "2026-12-01", nil), (2, "2026-12-05", 1), (3, "2026-12-09", 2), (4, "2026-12-07", 1), (5, "2026-12-02", nil), (6, "2026-12-03", 99)] as [(Int, String, Int?)] {
+    var s = Session(id: id, date: date); s.linkedSession = link; th.sessions.append(s)
+}
+check([1, 2, 3, 4].allSatisfy { th.thread(of: $0).map(\.id) == [1, 2, 4, 3] }, "suivi : même chaîne depuis chaque séance, dans l'ordre joué")
+check(th.thread(of: 5).map(\.id) == [5] && th.thread(of: 6).map(\.id) == [6] && th.thread(of: 77).isEmpty, "suivi : séance isolée, lien perdu, séance absente")
+check(th.followUps(of: 1) == [2, 3, 4] && th.followUps(of: 2) == [3] && th.followUps(of: 3).isEmpty, "suivi : suites d'une séance")
+var thDel = th; thDel.live = th.live(resuming: th.sessions[1]); thDel.removeSession(2)
+check(thDel.thread(of: 3).map(\.id) == [1, 4, 3] && thDel.sessions.first { $0.id == 3 }?.linkedSession == 1 && thDel.live?.linkedSession == 1,
+      "suivi : supprimer une séance du milieu ne coupe pas la chaîne")
+thDel.removeSession(1)
+check(thDel.sessions.filter { [3, 4].contains($0.id) }.allSatisfy { $0.linkedSession == nil }, "suivi : supprimer la première libère ses suites")
+var loop = th; loop.sessions[0].linkedSession = 3
+check(loop.thread(of: 2).map(\.id) == [1, 2, 4, 3] && loop.followUps(of: 1) == [2, 3, 4], "suivi : une boucle ne bloque rien")
+var hi = found; hi.indices.forEach { hi[$0].star = false }
+check(VigieLink.highlights(hi).map(\.id) == [hi.last!.id] && VigieLink.highlights(found).count == 3 && VigieLink.highlights([]).isEmpty,
+      "suivi : prises ★, sinon la dernière")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

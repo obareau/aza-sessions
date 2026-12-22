@@ -11,12 +11,29 @@ final class VigiePlayer: ObservableObject {
     @Published private(set) var progress: Double = 0
     private var players: [AVAudioPlayer] = []
     private var timer: Timer?
+    /// Prises à jouer ensuite (suivi d'un morceau).
+    private var queue: [VigieTake] = []
 
     func toggle(_ t: VigieTake) {
-        if playing == t.id { stop(); return }
+        if playing == t.id { stop() } else { play([t]) }
+    }
+
+    /// Joue des prises l'une après l'autre.
+    func play(_ takes: [VigieTake]) {
         stop()
+        queue = takes
+        next()
+    }
+
+    private func next() {
+        halt()
+        while !queue.isEmpty { if start(queue.removeFirst()) { return } }
+    }
+
+    /// Faux si aucun fichier de la prise ne se lit.
+    private func start(_ t: VigieTake) -> Bool {
         let ps = t.files.compactMap { try? AVAudioPlayer(contentsOf: $0) }
-        guard let first = ps.first else { return }
+        guard let first = ps.first else { return false }
         ps.forEach { $0.prepareToPlay() }
         let start = first.deviceCurrentTime + 0.1
         ps.forEach { $0.play(atTime: start) }
@@ -25,13 +42,19 @@ final class VigiePlayer: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let p = self.players.first, p.duration > 0 else { return }
-                if !self.players.contains(where: \.isPlaying) && p.currentTime == 0 { self.stop(); return }
+                if !self.players.contains(where: \.isPlaying) && p.currentTime == 0 { self.next(); return }
                 self.progress = p.currentTime / p.duration
             }
         }
+        return true
     }
 
     func stop() {
+        queue = []
+        halt()
+    }
+
+    private func halt() {
         players.forEach { $0.stop() }
         players = []
         playing = nil

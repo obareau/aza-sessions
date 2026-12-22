@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.20.0"
+    static let version = "1.21.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -404,11 +404,18 @@ final class Store: ObservableObject {
     }
 
     func deleteSession(_ id: Int) {
-        data.sessions.removeAll { $0.id == id }
-        for i in data.sessions.indices where data.sessions[i].linkedSession == id {
-            data.sessions[i].linkedSession = nil
-        }
-        if data.live?.linkedSession == id { data.live?.linkedSession = nil }
+        var d = data
+        d.removeSession(id)
+        data = d
+    }
+
+    /// Démarre une séance en direct qui reprend `s`. Faux si on garde celle en cours.
+    func resume(_ s: Session) -> Bool {
+        guard data.live == nil || Panels.confirm(
+            "Une séance est déjà en cours", "La remplacer par cette reprise ? Ses notes en direct seront perdues.",
+            ok: "Remplacer") else { return false }
+        data.live = data.live(resuming: s)
+        return true
     }
 
     func binding(session id: Int) -> Binding<Session>? {

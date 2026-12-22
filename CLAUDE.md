@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.20.0** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.21.0** au 2026-12-22). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.20.0**.
+publiée est **macos-v1.21.0**.
 
 ### Points connus
 
@@ -203,6 +203,10 @@ Depuis 1.20.0, `Session.vigieJams` retient les jams d'une séance (clés `jour|n
 `VigieLink.key`) : « Rattacher » n'ajoute que ce lien, jamais `audioFile` ni un autre champ. Le
 jour d'une prise est celui où sa **jam a commencé** (`jamDays` : suite à moins d'une heure), pas
 celui du dossier Vigie. Matériel : nom complet d'une fiche active dans un nom de piste, sinon rien.
+
+**Suivi du morceau** (1.21.0, `Thread.swift`, `ThreadView`) : la chaîne se déduit de `linkedSession`,
+rien d'autre n'est stocké. Supprimer une séance passe par `AZAData.removeSession`, qui relie ses
+suites à la séance qu'elle reprenait. Écoute = prises ★, sinon la dernière prise.
 
 ### Fonctions retirées ou refusées — ne pas reproposer
 
