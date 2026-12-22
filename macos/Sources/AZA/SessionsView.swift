@@ -289,15 +289,21 @@ struct SessionEditor: View {
             Section {
                 HStack {
                     TextField("Tempo", text: $session.tempo)
+                    TapButton(tempo: $session.tempo)
+                }
+                HStack {
                     TextField("Tonalité", text: $session.tonality)
                     TextField("Algo MicroFreak", text: $session.microfreakAlgo)
-                }
-                LabeledContent("Caractère") {
-                    FlowToggles(options: Vocab.characters, values: $session.character)
                 }
                 MultiLine("Patches / presets", text: $session.patches)
                 MultiLine("Signal routing", text: $session.signalRouting)
             } header: { header("Son") }
+
+            // Sa propre section, comme les raisons d'une séance ratée : mêlée à
+            // d'autres lignes, la grille débordait sur ses voisines.
+            Section {
+                FlowToggles(options: Vocab.characters, values: $session.character, columns: 3)
+            } header: { header("Caractère") }
 
             Section {
                 HStack {
@@ -401,6 +407,32 @@ struct Dots: View {
         }
         .foregroundStyle(.tint)
         .help("Clic pour noter, re-clic pour effacer")
+    }
+}
+
+/// « Tap » : le tempo se frappe au clic ou avec ⌘T.
+struct TapButton: View {
+    @Binding var tempo: String
+    @Local private var tapper = TapTempo()
+
+    var body: some View {
+        Button {
+            let e = NSApp.currentEvent
+            if e?.type == .keyDown, e?.isARepeat == true { return }
+            // L'heure de l'événement, pas celle du code : un écran lent à se
+            // redessiner ne décale pas la frappe. Un appui par VoiceOver n'en a
+            // pas : `currentEvent` est alors le précédent, périmé.
+            let now = ProcessInfo.processInfo.systemUptime
+            tapper.tap(at: e.map { now - $0.timestamp < 0.15 ? $0.timestamp : now } ?? now)
+            if let b = tapper.bpm, tempo != String(b) { tempo = String(b) }
+        } label: {
+            let n = tapper.taps.count
+            Text(n == 0 || n >= TapTempo.minTaps ? "Tap" : "Tap \(n)/\(TapTempo.minTaps)").monospacedDigit().frame(minWidth: 52)
+        }
+        .keyboardShortcut("t")
+        .accessibilityLabel("Taper le tempo")
+        .accessibilityValue(tempo)
+        .help("Clique en rythme, ou frappe ⌘T : le tempo s'affiche à la \(TapTempo.minTaps)e frappe et s'affine ensuite. Une pause recommence le compte.")
     }
 }
 

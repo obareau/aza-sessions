@@ -40,6 +40,7 @@ extension AZAData {
         l.machines = s.machines; l.effects = s.effects; l.daws = s.daws
         l.synthsIOS = s.synthsIOS; l.plugins = s.plugins
         l.mode = s.mode; l.intention = s.intention; l.projectId = s.projectId
+        l.tempo = s.tempo
         l.linkedSession = s.id
         return l
     }

@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.25.0** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.26.0** au 2026-12-22). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.25.0**.
+publiée est **macos-v1.26.0**.
 
 ### Points connus
 
@@ -224,6 +224,13 @@ jour changerait. La journée va de 5 h à 5 h. Les nouvelles séances et Ce soir
 temps joué, la série et l'énergie ; exclue des notes, de la meilleure séance et des reprises (sauf si elle est
 aussi « à retravailler »). Les raisons survivent à un décochage : toujours tester `failed` avant de les
 lire. Le matériel des ratées n'apparaît qu'à partir de `Stats.minPoints` ratées.
+
+**Tap tempo** (1.26.0, `TapTempo.swift`, `TapButton`) : frappé à la main, clic ou ⌘T ; jamais par
+horloge MIDI (refusé). L'heure vient de l'événement (`NSEvent.timestamp`). Un seul `TapButton` par
+écran, à cause du raccourci. `LiveSession.tempo` passe à la séance créée.
+
+⚠️ **Puces dans un `Form`** : une grille de puces (`FlowToggles`) mêlée à d'autres lignes déborde sur
+ses voisines ou perd sa dernière rangée. Lui donner sa propre `Section` et `columns: 3`.
 
 ### Fonctions retirées ou refusées — ne pas reproposer
 

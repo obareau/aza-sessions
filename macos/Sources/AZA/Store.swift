@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.25.0"
+    static let version = "1.26.0"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -167,7 +167,7 @@ final class Store: ObservableObject {
         if let start = l.startDate { s.durationMin = max(1, Int(Date().timeIntervalSince(start) / 60)) }
         s.machines = l.machines; s.effects = l.effects; s.daws = l.daws; s.synthsIOS = l.synthsIOS
         s.plugins = l.plugins; s.mode = l.mode; s.intention = l.intention; s.oblique = l.oblique
-        s.projectId = l.projectId; s.comments = l.notes; s.failed = failed
+        s.projectId = l.projectId; s.comments = l.notes; s.failed = failed; s.tempo = l.tempo
         data.linkResumed(&s, from: l)
         data.keepSparks(&s, from: l)
         s.audioFile = data.takeName(for: s)

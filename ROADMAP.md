@@ -1,7 +1,7 @@
 # ROADMAP — AZA
 
 > Carte des possibles : pas un backlog, pas de deadlines.
-> Mis à jour : 2026-12-22 (app native **1.25.0**)
+> Mis à jour : 2026-12-22 (app native **1.26.0**)
 
 Ce fichier dit ce qui reste ouvert et ce qui est écarté, avec la raison. Ce qui est livré est
 dans le tableau « Nouveautés » du [README](README.md) (app native) et dans le
@@ -29,6 +29,7 @@ Livré et testé sur des données de démo seulement. Une vraie jam vaut mieux q
 - [ ] Le matériel coché par le nom des pistes : demande de nommer les pistes comme au catalogue (1.20).
 - [ ] L'écoute enchaînée du suivi, à l'oreille : les prises de démo sont silencieuses (1.21).
 - [ ] Le menu 🔗 des jams, le lien « Jouée le… » de Spark, la fiche de rappel avec une idée (1.20, 1.22).
+- [ ] Le tap tempo en vrai rythme, à la souris et avec ⌘T (1.26) : seul le calcul est vérifié.
 - [ ] Un récap IA complet : `qwen3.5:cloud` demande un compte (`ollama signin`), ou un modèle local.
 
 ## À corriger
@@ -41,7 +42,6 @@ de Spark) sont corrigés en 1.22.1.
 | Idée | Où ça en est |
 |---|---|
 | **Couleur d'humeur, lieu** de la séance | Le Journal a déjà l'état d'esprit et le lieu, et une entrée peut être liée à une séance. À voir si ça suffit |
-| **Tap tempo** dans la fiche | Le tempo se tape au clavier. ⚠️ Un tap à la main, pas le tempo par horloge MIDI, qui est refusé |
 | **Écouter les prises hors Vigie** dans la fiche | Les prises Vigie s'écoutent ; un autre fichier s'ouvre dans le Finder |
 | **Carte du lore** : chaque séance occupe un lieu | Attend des séances qui portent un lieu (`loreLink`) : sans elles, la carte serait vide |
 

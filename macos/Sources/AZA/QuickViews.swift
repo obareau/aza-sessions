@@ -125,7 +125,7 @@ struct ShortcutsHelp: View {
     let close: () -> Void
     static let groups: [(String, [(String, String)])] = [
         ("Séances", [("Nouvelle séance", "⌘N"), ("Séance rapide", "⇧⌘N"), ("Copier le setup", "⌘D"),
-                     ("Séance en cours", "⇧⌘L"), ("Ce soir — tirage", "⇧⌘T"), ("Enregistrer maintenant", "⌘S")]),
+                     ("Séance en cours", "⇧⌘L"), ("Taper le tempo", "⌘T"), ("Ce soir — tirage", "⇧⌘T"), ("Enregistrer maintenant", "⌘S")]),
         ("Navigation", [("Rechercher partout", "⌘K"), ("Historique et restauration", "⇧⌘Y"), ("Annuler / rétablir", "⌘Z / ⇧⌘Z"), ("Patcher", "⇧⌘P"), ("Mode focus (masquer la barre latérale)", "⌃⌘S"),
                         ("Réglages", "⌘,"), ("Afficher le fichier JSON", "⇧⌘R"), ("Exporter en JSON", "⇧⌘E")]),
         ("Texte", [("Agrandir / réduire", "⌘+ / ⌘−"), ("Taille réelle", "⌘0")]),

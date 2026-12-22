@@ -1019,5 +1019,23 @@ let raO = try JSONDecoder().decode(Session.self, from: Data(#"{"id": 3, "date": 
 check(raJ == ra && !raO.failed && raO.failReasons.isEmpty, "ratée : JSON, et fichier d'avant la 1.25")
 check(ra.csv().contains("fail_reasons\r\n") && ra.csv().contains("1,\"Fatigue, Interrompue\"\r\n") && ra.sessions[4].failText == "Séance ratée : fatigue, interrompue", "ratée : exports")
 
+// Tap tempo
+func tapped(_ ts: [Double]) -> TapTempo { var t = TapTempo(); ts.forEach { t.tap(at: $0) }; return t }
+func beats(_ bpm: Double, _ n: Int, from: Double = 100) -> [Double] { (0..<n).map { from + Double($0) * 60 / bpm } }
+check([40.0, 92, 120, 174, 240].allSatisfy { tapped(beats($0, 8)).bpm == Int($0) }, "tap : tempo exact de 40 à 240")
+check(tapped(beats(120, 3)).bpm == nil && tapped(beats(120, 4)).bpm == 120, "tap : rien avant 4 frappes")
+let tapHand = zip(beats(100, 12), [0.02, -0.015, 0.01, -0.02, 0.018, 0, -0.01, 0.02, -0.02, 0.012, 0.005, -0.018]).map { $0 + $1 }
+check(abs(tapped(tapHand).bpm! - 100) <= 1, "tap : une main qui hésite de 20 ms reste à 1 BPM près")
+check(tapped(beats(120, 6) + beats(90, 4, from: 110)).bpm == 90, "tap : une pause recommence")
+check(tapped(beats(120, 6) + beats(70, 6, from: 102.5 + 60 / 70)).bpm == 70, "tap : changement de tempo sans pause")
+var tapSkip = beats(120, 12); tapSkip.remove(at: 5)
+check(tapped(tapSkip).bpm == 120, "tap : un temps sauté ne fausse pas la suite")
+check(tapped(beats(120, 6).flatMap { [$0, $0 + 0.05] }).bpm == 120, "tap : rebonds ignorés")
+check(tapped(beats(130, 40)).taps.count == 16 && tapped([5, 4]).taps == [4], "tap : mémoire bornée, horloge qui recule")
+var tapL = LiveSession(); tapL.tempo = "92"
+let tapJ = try JSONDecoder().decode(LiveSession.self, from: JSONEncoder().encode(tapL))
+var tapS = Session(id: 1, date: "2026-12-01"); tapS.tempo = "128"
+check(tapJ.tempo == "92" && AZAData().live(resuming: tapS).tempo == "128", "tap : tempo gardé en direct, repris avec la séance")
+
 print(failures == 0 ? "✓ aza-check : \(passed) vérifications OK" : "✗ aza-check : \(failures) échec(s), \(passed) OK")
 exit(failures == 0 ? 0 : 1)

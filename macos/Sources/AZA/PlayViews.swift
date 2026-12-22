@@ -270,6 +270,10 @@ struct LiveView: View {
                         ForEach(Vocab.intentions, id: \.self) { Text($0).tag($0) }
                     }
                 }
+                HStack {
+                    TextField("Tempo", text: live.tempo)
+                    TapButton(tempo: live.tempo)
+                }
                 ForEach([GearField.machines, .effects, .daws, .synthsIOS, .plugins], id: \.self) { f in
                     GearPicker(field: f, values: binding(for: f))
                 }
