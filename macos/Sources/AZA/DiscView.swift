@@ -313,10 +313,10 @@ struct DiscView: View {
     private static var shapes: [String: [Float]] = [:]
 
     private func load() async {
-        let tracks = project.tracks, list = sessions, base = VigieTakesView.base()
+        let tracks = project.tracks, list = sessions, bases = VigieTakesView.bases()
         let r = await Task.detached(priority: .utility) { () -> ([Int: [VigieTake]], [Int: VigieTake]) in
             var takes: [Int: [VigieTake]] = [:], audio: [Int: VigieTake] = [:]
-            if let base { for s in list { takes[s.id] = VigieLink.takes(for: s, base: base) } }
+            if !bases.isEmpty { for s in list { takes[s.id] = VigieLink.takes(for: s, bases: bases) } }
             for t in tracks {
                 audio[t.id] = t.audio(takes: t.sessionId.flatMap { takes[$0] } ?? []) { (try? AVAudioPlayer(contentsOf: $0))?.duration }
             }

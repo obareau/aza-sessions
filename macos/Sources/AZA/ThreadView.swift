@@ -91,9 +91,10 @@ struct ThreadView: View {
     }
 
     private func load(_ list: [Session]) async {
-        guard let base = VigieTakesView.base() else { return }
+        let bases = VigieTakesView.bases()
+        guard !bases.isEmpty else { return }
         takes = await Task.detached(priority: .utility) {
-            Dictionary(uniqueKeysWithValues: list.map { ($0.id, VigieLink.takes(for: $0, base: base)) })
+            Dictionary(uniqueKeysWithValues: list.map { ($0.id, VigieLink.takes(for: $0, bases: bases)) })
         }.value
     }
 }

@@ -17,7 +17,7 @@ Sauf demande explicite, **une demande sur « AZA » concerne l'app native**. Le 
 est complet : toutes les fonctions de l'app web existent dans `macos/`.
 
 Version de l'app native : `Store.version` dans `macos/Sources/AZA/Store.swift`
-(**1.28.0** au 2026-12-22). La dernière version web était **v3.36.0**.
+(**1.28.1** au 2026-12-23). La dernière version web était **v3.36.0**.
 
 ---
 
@@ -127,7 +127,7 @@ les préférences. Les captures du README (`macos/docs/screenshots/`) sont produ
 5. Message `feat(macos): …` / `fix(macos): … (vX.Y.Z)`.
 
 Releases GitHub `macos-vX.Y.Z` (dmg + zip + `SHA256SUMS.txt`), faites à la main ; la dernière
-publiée est **macos-v1.28.0**.
+publiée est **macos-v1.28.1**.
 
 ### Points connus
 
@@ -197,7 +197,12 @@ séance y est écrite, intégré à la note par `![[…_vigie]]`.
 Les jams sans séance (1.18.0, `VigieLink.orphanJams`, `AZA/VigieJamsView.swift`) sont listées
 au-dessus des séances. « Créer » remplit jour, durée, nom de prise et repères **sur clic** :
 c'est la seule fois où AZA remplit `audioFile` depuis Vigie. Ne rien créer tout seul, ne pas
-deviner le reste. Essai : `-vigieFolder <dossier>` remplace le dossier de Vigie.
+deviner le reste. Essai : `-vigieFolder <dossier>` remplace tous les dossiers de Vigie.
+Plusieurs disques (1.28.1, Vigie 1.9) : `VigieLink.baseFolders()` rend `baseFolder`, `~/Music/Vigie` puis
+`folders` des réglages de Vigie. Toute lecture prend `bases: [URL]`, jamais le seul `baseFolder`. Un dossier
+absent est sauté ; une prise en double (même `id`) garde la copie la plus complète, puis la fiche la plus
+récente. Essai à plusieurs dossiers : `CFFIXED_USER_HOME=<dossier de démo>`, avec un
+`Library/Application Support/Vigie/settings.json` dedans.
 Depuis 1.20.0, `Session.vigieJams` retient les jams d'une séance (clés `jour|nom`, voir
 `VigieLink.key`) : « Rattacher » n'ajoute que ce lien, jamais `audioFile` ni un autre champ. Le
 jour d'une prise est celui où sa **jam a commencé** (`jamDays` : suite à moins d'une heure), pas

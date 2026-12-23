@@ -7,7 +7,7 @@ import SwiftUI
 /// modification (écriture différée de 0,6 s pour regrouper la frappe).
 @MainActor
 final class Store: ObservableObject {
-    static let version = "1.28.0"
+    static let version = "1.28.1"
     /// Numéro de build et commit, posés dans Info.plist par build_app.sh
     /// (absents sous `swift run` : « dev »).
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "dev"
@@ -521,8 +521,9 @@ final class Store: ObservableObject {
                 let file = try data.exportToVault(s, folder: url, version: Self.version)
                 written += 1
                 // Comptes rendus de jam de Vigie : recopiés à côté, et intégrés à la note de séance.
-                if let base = VigieLink.baseFolder() {
-                    let reports = VigieLink.reports(for: VigieLink.takes(for: s, base: base))
+                let bases = VigieLink.baseFolders()
+                if !bases.isEmpty {
+                    let reports = VigieLink.reports(for: VigieLink.takes(for: s, bases: bases), bases: bases)
                     let names = try VigieLink.copyReports(reports, to: url, sessionFile: file)
                     if !names.isEmpty {
                         let note = url.appendingPathComponent(file)

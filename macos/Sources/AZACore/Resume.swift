@@ -56,10 +56,10 @@ extension AZAData {
 
 extension VigieLink {
     /// Les prises ★ de chaque séance (par identifiant de séance).
-    public static func starredTakes(sessions: [Session], base: URL) -> [Int: [VigieTake]] {
+    public static func starredTakes(sessions: [Session], bases: [URL]) -> [Int: [VigieTake]] {
         var out: [Int: [VigieTake]] = [:]
         for s in sessions {
-            let stars = takes(for: s, base: base).filter(\.star)
+            let stars = takes(for: s, bases: bases).filter(\.star)
             if !stars.isEmpty { out[s.id] = stars }
         }
         return out

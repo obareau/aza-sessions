@@ -108,11 +108,12 @@ struct VigieJamsView: View {
     }
 
     private func reload() async {
-        guard let base = VigieTakesView.base() else { jams = []; return }
+        let bases = VigieTakesView.bases()
+        guard !bases.isEmpty else { jams = []; return }
         let sessions = store.data.sessions
         let asked = key
         let found = await Task.detached(priority: .utility) {
-            VigieLink.orphanJams(sessions: sessions, base: base)
+            VigieLink.orphanJams(sessions: sessions, bases: bases)
         }.value
         // Une lecture partie avant une création ne doit pas remettre la jam dans la liste.
         // (la clé a changé : une nouvelle lecture suit).

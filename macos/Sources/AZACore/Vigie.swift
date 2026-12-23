@@ -52,25 +52,66 @@ public struct VigieJam: Identifiable, Hashable, Sendable {
 }
 
 public enum VigieLink {
-    /// Réglages de Vigie (lecture seule) : on y prend le dossier des prises.
+    /// Réglages de Vigie (lecture seule) : on y prend les dossiers des prises.
     public static var settingsURL: URL {
         URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Vigie/settings.json")
     }
 
-    /// Le dossier des prises de Vigie ; nil si Vigie n'a jamais servi sur ce Mac.
-    public static func baseFolder() -> URL? {
-        let fm = FileManager.default
-        // Essais : `AZA -vigieFolder <dossier>` lit un autre dossier de prises (démo).
-        if let p = UserDefaults.standard.string(forKey: "vigieFolder"), !p.isEmpty {
-            return URL(fileURLWithPath: (p as NSString).expandingTildeInPath, isDirectory: true)
+    /// Tous les dossiers de prises de Vigie, celui de travail d'abord ; vide si
+    /// Vigie n'a jamais servi sur ce Mac. Un dossier d'un disque débranché reste
+    /// dans la liste : la lecture le saute.
+    public static func baseFolders() -> [URL] {
+        // Essais : `AZA -vigieFolder <dossier>` ne lit que ce dossier de prises (démo).
+        if let p = UserDefaults.standard.string(forKey: "vigieFolder"), !p.isEmpty { return [folder(p)] }
+        let mac = folder(NSHomeDirectory() + "/Music/Vigie")
+        if FileManager.default.fileExists(atPath: settingsURL.path) {
+            return folders(settings: (try? Data(contentsOf: settingsURL)) ?? Data(), mac: mac)
         }
-        if let data = try? Data(contentsOf: settingsURL),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let p = obj["baseFolder"] as? String, !p.isEmpty {
-            return URL(fileURLWithPath: (p as NSString).expandingTildeInPath, isDirectory: true)
+        return FileManager.default.fileExists(atPath: mac.path) ? [mac] : []
+    }
+
+    /// Les dossiers que donnent les réglages de Vigie : `baseFolder`, celui de
+    /// ce Mac, puis `folders` (Vigie 1.9, les dossiers déjà choisis sur d'autres
+    /// disques ; clé absente avant). Chacun une seule fois.
+    public static func folders(settings: Data, mac: URL) -> [URL] {
+        let o = (try? JSONSerialization.jsonObject(with: settings)) as? [String: Any] ?? [:]
+        let more = (o["folders"] as? [Any] ?? []).compactMap { $0 as? String }
+        let all = [o["baseFolder"] as? String ?? "", mac.path] + more
+        var seen = Set<String>()
+        return all.filter { !$0.isEmpty }.map(folder).filter { seen.insert(place($0)).inserted }
+    }
+
+    private static func folder(_ p: String) -> URL {
+        URL(fileURLWithPath: (p as NSString).expandingTildeInPath, isDirectory: true)
+    }
+
+    /// Le chemin réel, pour reconnaître un même endroit écrit de deux façons.
+    private static func place(_ u: URL) -> String { u.resolvingSymlinksInPath().standardizedFileURL.path }
+
+    /// Les prises de plusieurs dossiers, par identifiant. Un dossier absent ne
+    /// donne rien.
+    static func collect(_ dirs: [URL]) -> [String: VigieTake] {
+        var all: [String: VigieTake] = [:]
+        for dir in dirs {
+            guard let it = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil,
+                                                          options: [.skipsHiddenFiles]) else { continue }
+            for case let u as URL in it where u.lastPathComponent.hasSuffix(".vigie.json") {
+                guard let t = read(u) else { continue }
+                if let old = all[t.id], !better(t, than: old) { continue }
+                all[t.id] = t
+            }
         }
-        let def = URL(fileURLWithPath: NSHomeDirectory() + "/Music/Vigie", isDirectory: true)
-        return fm.fileExists(atPath: settingsURL.path) || fm.fileExists(atPath: def.path) ? def : nil
+        return all
+    }
+
+    /// La même prise à deux endroits (déplacement en cours, original resté sur
+    /// un disque protégé) : la plus complète, sinon la fiche la plus récente.
+    private static func better(_ a: VigieTake, than b: VigieTake) -> Bool {
+        a.files.count != b.files.count ? a.files.count > b.files.count : modified(a.sheet) > modified(b.sheet)
+    }
+
+    private static func modified(_ u: URL) -> Date {
+        (try? FileManager.default.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date ?? .distantPast
     }
 
     /// Le nom de dossier que Vigie tire d'un nom de session (même règle que
@@ -122,19 +163,11 @@ public enum VigieLink {
     /// identifiant, si elle a été faite le jour de la séance sous l'un de ses
     /// noms (un nom de prise comme MFSBX_1 revient d'un jour à l'autre), ou si
     /// sa jam a été rattachée à la séance (`vigieJams`).
-    public static func takes(for s: Session, base: URL) -> [VigieTake] {
-        let fm = FileManager.default
+    public static func takes(for s: Session, bases: [URL]) -> [VigieTake] {
         let names = names(for: s)
         let wanted = ownKeys(s).union(s.vigieJams)
         let folders = Set(names.map(clean) + s.vigieJams.compactMap { $0.split(separator: "|", maxSplits: 1).last.map(String.init) })
-        var all: [String: VigieTake] = [:]
-        for n in folders {
-            let dir = base.appendingPathComponent(n, isDirectory: true)
-            guard let it = fm.enumerator(at: dir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { continue }
-            for case let u as URL in it where u.lastPathComponent.hasSuffix(".vigie.json") {
-                if let t = read(u) { all[t.id] = t }
-            }
-        }
+        let all = collect(bases.flatMap { b in folders.sorted().map { b.appendingPathComponent($0, isDirectory: true) } })
         let days = jamDays(Array(all.values))
         return all.values.filter { t in
             if let a = t.aza { return a == s.id }
@@ -202,20 +235,15 @@ public enum VigieLink {
     }
 
     /// Les jams qui n'ont pas de séance, les plus récentes d'abord. Même règle
-    /// que `takes(for:base:)`, dans l'autre sens : une prise a une séance si sa
+    /// que `takes(for:bases:)`, dans l'autre sens : une prise a une séance si sa
     /// fiche en porte l'identifiant, ou si une séance du même jour a son nom.
-    public static func orphanJams(sessions: [Session], base: URL) -> [VigieJam] {
-        guard let it = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil,
-                                                      options: [.skipsHiddenFiles]) else { return [] }
+    public static func orphanJams(sessions: [Session], bases: [URL]) -> [VigieJam] {
         var claimed = Set<String>()
         for s in sessions {
             claimed.formUnion(ownKeys(s))
             claimed.formUnion(s.vigieJams)
         }
-        var all: [String: VigieTake] = [:]
-        for case let u as URL in it where u.lastPathComponent.hasSuffix(".vigie.json") {
-            if let t = read(u), t.date != .distantPast { all[t.id] = t }
-        }
+        let all = collect(bases).filter { $0.value.date != .distantPast }
         let days = jamDays(Array(all.values))
         let free = all.values.filter { $0.aza == nil && !claimed.contains(key(day: days[$0.id] ?? "", name: $0.session)) }
         return Dictionary(grouping: free) { key(day: days[$0.id] ?? "", name: $0.session) }.values.map { group in
@@ -303,15 +331,40 @@ public enum VigieLink {
     }
 
     /// Les comptes rendus de jam que Vigie a posés à côté de ces prises
-    /// (`<Session>_<jour>_compte-rendu.md`, un par session et par jour).
-    public static func reports(for takes: [VigieTake]) -> [URL] {
-        var seen = Set<String>(), out: [URL] = []
+    /// (`<Session>_<jour>_compte-rendu.md`, un par session et par jour), dans
+    /// tous ses dossiers. Une jam à cheval sur deux disques peut en avoir deux :
+    /// le plus récent suffit, sauf si l'autre porte des notes qu'il n'a pas.
+    public static func reports(for takes: [VigieTake], bases: [URL]) -> [URL] {
+        var names: [String] = [], dirs: [String: [URL]] = [:]
         for t in takes {
-            let dir = t.sheet.deletingLastPathComponent()
-            let u = dir.appendingPathComponent("\(clean(t.session))_\(localDay(t.date))_compte-rendu.md")
-            if seen.insert(u.path).inserted, FileManager.default.fileExists(atPath: u.path) { out.append(u) }
+            let session = clean(t.session), day = localDay(t.date)
+            let name = "\(session)_\(day)_compte-rendu.md"
+            if dirs[name] == nil {
+                names.append(name)
+                dirs[name] = bases.map { $0.appendingPathComponent(session).appendingPathComponent(day) }
+            }
+            dirs[name]?.append(t.sheet.deletingLastPathComponent())
         }
-        return out
+        return names.flatMap { name -> [URL] in
+            var seen = Set<String>()
+            let found = (dirs[name] ?? []).map { $0.appendingPathComponent(name) }
+                .filter { FileManager.default.fileExists(atPath: $0.path) && seen.insert(place($0)).inserted }
+            guard found.count > 1 else { return found }
+            var kept: [URL] = [], notes: [String] = []
+            for u in found.sorted(by: { modified($0) > modified($1) }) {
+                let n = jamNotes((try? String(contentsOf: u, encoding: .utf8)) ?? "")
+                if kept.isEmpty || (!n.isEmpty && !notes.contains { $0.contains(n) }) { kept.append(u); notes.append(n) }
+            }
+            return kept
+        }
+    }
+
+    /// Ce qu'Olivier a écrit sous « Notes de jam » ; vide si Vigie n'y a laissé
+    /// que son texte d'attente (`JamReport` dans Vigie).
+    static func jamNotes(_ text: String) -> String {
+        guard let r = text.range(of: "## Notes de jam") else { return "" }
+        let n = text[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        return n.hasPrefix("_") && n.hasSuffix("Vigie ne touche pas à cette partie._") ? "" : n
     }
 
     /// Recopie des comptes rendus dans un dossier (le vault), sous un nom qui

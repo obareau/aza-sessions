@@ -1,7 +1,7 @@
 # ROADMAP — AZA
 
 > Carte des possibles : pas un backlog, pas de deadlines.
-> Mis à jour : 2026-12-22 (app native **1.28.0**)
+> Mis à jour : 2026-12-23 (app native **1.28.1**)
 
 Ce fichier dit ce qui reste ouvert et ce qui est écarté, avec la raison. Ce qui est livré est
 dans le tableau « Nouveautés » du [README](README.md) (app native) et dans le
@@ -26,6 +26,7 @@ elle sert **dès la première séance** ou si elle suppose un historique qui n'e
 Livré et testé sur des données de démo seulement. Une vraie jam vaut mieux qu'une fonction de plus.
 
 - [ ] Une jam Vigie complète : prises, repères, compte rendu, puis **Créer** ou **Rattacher** (1.15 à 1.20).
+- [ ] Les prises Vigie sur un vrai disque externe, après un déplacement fait par Vigie 1.9 (1.28.1) : vu avec une image disque de démo.
 - [ ] Le matériel coché par le nom des pistes : demande de nommer les pistes comme au catalogue (1.20).
 - [ ] L'écoute enchaînée du suivi, à l'oreille : les prises de démo sont silencieuses (1.21).
 - [ ] Le menu 🔗 des jams, le lien « Jouée le… » de Spark, la fiche de rappel avec une idée (1.20, 1.22).

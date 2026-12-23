@@ -83,10 +83,11 @@ struct ResumeView: View {
     }
 
     private func loadStars() async {
-        guard let base = VigieTakesView.base() else { return }
+        let bases = VigieTakesView.bases()
+        guard !bases.isEmpty else { return }
         let sessions = store.data.sessions
         starred = await Task.detached(priority: .utility) {
-            VigieLink.starredTakes(sessions: sessions, base: base)
+            VigieLink.starredTakes(sessions: sessions, bases: bases)
         }.value
     }
 }

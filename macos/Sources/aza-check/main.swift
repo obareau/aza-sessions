@@ -738,13 +738,13 @@ vigieSheet("MFSBX_1", "2026-12-13", "D", session: "MFSBX_1", date: noon, aza: 8)
 vigieSheet("MFSBX_1", "2026-12-13", "E", session: "MFSBX_1", date: noon, aza: 7, files: false)              // fichiers effacés
 vigieSheet("Nuit-blanche", "2026-12-13", "F", session: "Nuit blanche", date: noon.addingTimeInterval(120), aza: nil) // par le titre
 var vs = Session(id: 7, date: "2026-12-13"); vs.audioFile = "MFSBX_1"; vs.title = "Nuit blanche"
-let found = VigieLink.takes(for: vs, base: vbase)
+let found = VigieLink.takes(for: vs, bases: [vbase])
 check(found.map(\.id) == ["A", "B", "F"], "vigie : prises d'une séance (\(found.map(\.id)))")
 check(found.first?.markers == [1.5, 4.0] && found.first?.star == true && found.first?.note == "pont à garder"
       && found.first?.files.first?.lastPathComponent == "A_T01_Synthé.wav" && found.first?.seconds == 12.5, "vigie : fiche lue")
 var other = Session(id: 9, date: "2026-12-14"); other.audioFile = "MFSBX_1"
-check(VigieLink.takes(for: other, base: vbase).map(\.id) == ["C"], "vigie : un nom de prise repris un autre jour")
-check(VigieLink.takes(for: Session(id: 7, date: "2026-12-13"), base: work.appendingPathComponent("absent")).isEmpty,
+check(VigieLink.takes(for: other, bases: [vbase]).map(\.id) == ["C"], "vigie : un nom de prise repris un autre jour")
+check(VigieLink.takes(for: Session(id: 7, date: "2026-12-13"), bases: [work.appendingPathComponent("absent")]).isEmpty,
       "vigie : pas de dossier, pas de prise")
 check(VigieLink.names(for: vs) == ["MFSBX_1", "Nuit blanche", "AZA-7"], "vigie : noms possibles d'une séance")
 // Lien 3 : repères des prises → timestamps de la séance
@@ -763,12 +763,12 @@ check(m3.added == 2 && m3.text.hasPrefix(mine + "\n")
       "vigie : le texte tapé reste, une prise retouchée n'est pas reprise")
 
 // Comptes rendus de jam de Vigie : trouvés à côté des prises, recopiés dans le vault
-check(VigieLink.reports(for: found).isEmpty, "vigie : pas de compte rendu, rien")
+check(VigieLink.reports(for: found, bases: [vbase]).isEmpty, "vigie : pas de compte rendu, rien")
 let cr1 = vbase.appendingPathComponent("MFSBX_1/2026-12-13/MFSBX_1_2026-12-13_compte-rendu.md")
 let cr2 = vbase.appendingPathComponent("Nuit-blanche/2026-12-13/Nuit-blanche_2026-12-13_compte-rendu.md")
 try? "# MFSBX_1\n\n## Notes de jam\n\nbelle soirée".write(to: cr1, atomically: true, encoding: .utf8)
 try? "# Nuit blanche".write(to: cr2, atomically: true, encoding: .utf8)
-let crs = VigieLink.reports(for: found)
+let crs = VigieLink.reports(for: found, bases: [vbase])
 check(crs.map(\.lastPathComponent) == ["MFSBX_1_2026-12-13_compte-rendu.md", "Nuit-blanche_2026-12-13_compte-rendu.md"],
       "vigie : comptes rendus d'une séance (un par session et par jour)")
 let crVault = work.appendingPathComponent("vault-vigie", isDirectory: true)
@@ -778,6 +778,60 @@ check(crNames == ["session_20261213_7_vigie-1", "session_20261213_7_vigie-2"]
       "vigie : comptes rendus recopiés dans le vault")
 check((try? VigieLink.copyReports([cr1], to: crVault, sessionFile: "session_20261213_7.md")) == ["session_20261213_7_vigie"],
       "vigie : un seul compte rendu, nom sans numéro")
+
+// Vigie 1.9 : des prises sur plusieurs disques
+let macV = work.appendingPathComponent("vigie-mac", isDirectory: true), ssd = work.appendingPathComponent("vigie-ssd", isDirectory: true)
+let gone = URL(fileURLWithPath: "/Volumes/AZA-disque-absent/Vigie", isDirectory: true)
+func vigieFolders(_ o: [String: Any]) -> [String] {
+    VigieLink.folders(settings: (try? JSONSerialization.data(withJSONObject: o)) ?? Data(), mac: macV).map(\.path)
+}
+check(vigieFolders(["baseFolder": ssd.path]) == [ssd.path, macV.path] && vigieFolders(["baseFolder": ssd.path, "folders": [String]()]) == [ssd.path, macV.path],
+      "disques : Vigie plus ancien, sans la liste des dossiers")
+check(vigieFolders(["baseFolder": macV.path, "folders": [ssd.path + "/", gone.path, macV.path, "", ssd.path]]) == [macV.path, ssd.path, gone.path],
+      "disques : dossier de travail d'abord, chacun une seule fois")
+check(vigieFolders([:]) == [macV.path] && vigieFolders(["baseFolder": "", "folders": "x"]) == [macV.path]
+      && VigieLink.folders(settings: Data("{".utf8), mac: macV) == [macV], "disques : réglages incomplets ou illisibles, le dossier du Mac")
+func diskTake(_ base: URL, _ id: String, at date: Date, tracks: Int = 1, present: Int? = nil, note: String = "", sheetDate: Date = noon) {
+    let dir = base.appendingPathComponent("SSD_1/\(VigieLink.localDay(date))")
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let wavs = (1...tracks).map { "\(id)_T0\($0).wav" }
+    for w in wavs.prefix(present ?? tracks) { FileManager.default.createFile(atPath: dir.appendingPathComponent(w).path, contents: Data([0])) }
+    let sheet = dir.appendingPathComponent("\(id).vigie.json")
+    try? JSONSerialization.data(withJSONObject: ["id": id, "date": isoF.string(from: date), "session": "SSD_1", "stem": id, "files": wavs,
+                                                 "labels": wavs, "seconds": 60, "note": note] as [String: Any]).write(to: sheet)
+    try? FileManager.default.setAttributes([.modificationDate: sheetDate], ofItemAtPath: sheet.path)
+}
+diskTake(macV, "K1", at: noon)
+diskTake(ssd, "K2", at: noon.addingTimeInterval(120))
+diskTake(macV, "K3", at: noon.addingTimeInterval(240), tracks: 2, present: 1, sheetDate: noon.addingTimeInterval(999))  // original à moitié retiré
+diskTake(ssd, "K3", at: noon.addingTimeInterval(240), tracks: 2)
+diskTake(macV, "K4", at: noon.addingTimeInterval(360), note: "ancienne")                                               // original resté sur place
+diskTake(ssd, "K4", at: noon.addingTimeInterval(360), note: "à jour", sheetDate: noon.addingTimeInterval(60))
+let disks = [macV, gone, ssd]
+var ksd = Session(id: 50, date: "2026-12-13"); ksd.audioFile = "SSD_1"
+let kt = VigieLink.takes(for: ksd, bases: disks)
+check(kt.map(\.id) == ["K1", "K2", "K3", "K4"], "disques : prises des deux dossiers, une fois chacune, disque absent ignoré (\(kt.map(\.id)))")
+check(kt.count == 4 && kt[2].files.count == 2 && kt[3].note == "à jour", "disques : prise en double, la plus complète puis la plus récente")
+check(VigieLink.takes(for: ksd, bases: [macV, gone]).map(\.id) == ["K1", "K3", "K4"] && VigieLink.takes(for: ksd, bases: [gone]).isEmpty,
+      "disques : disque débranché, le reste se lit")
+let kj = VigieLink.orphanJams(sessions: [], bases: disks)
+check(kj.count == 1 && kj.first?.takes.count == 4 && VigieLink.orphanJams(sessions: [ksd], bases: disks).isEmpty,
+      "disques : une jam sur deux disques reste une seule jam")
+func diskReport(_ base: URL, _ notes: String, at date: Date) {
+    let u = base.appendingPathComponent("SSD_1/2026-12-13/SSD_1_2026-12-13_compte-rendu.md")
+    try? "# SSD_1\n\n## Notes de jam\n\n\(notes)\n".write(to: u, atomically: true, encoding: .utf8)
+    try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: u.path)
+}
+func reportDisks(_ takes: [VigieTake]) -> [Bool] { VigieLink.reports(for: takes, bases: disks).map { $0.path.hasPrefix(ssd.path + "/") } }
+let waiting = "_Écris ici ce que tu veux garder de la jam : Vigie ne touche pas à cette partie._"
+diskReport(ssd, waiting, at: noon)
+check(reportDisks([kt[0]]) == [true], "disques : compte rendu trouvé sur l'autre disque")
+diskReport(macV, waiting, at: noon.addingTimeInterval(60))
+check(reportDisks(kt) == [false], "disques : deux comptes rendus de la même jam, le plus récent")
+diskReport(ssd, "refaire le pont", at: noon)
+check(reportDisks(kt) == [false, true], "disques : des notes écrites sur l'autre disque restent visibles")
+diskReport(macV, "refaire le pont\n\net la fin", at: noon.addingTimeInterval(60))
+check(reportDisks(kt) == [false], "disques : notes déjà reprises, un seul compte rendu")
 
 // Jams sans séance → séance créée depuis la jam
 let jBase = work.appendingPathComponent("vigie-jams", isDirectory: true)
@@ -791,14 +845,14 @@ func jamSheet(_ session: String, _ id: String, _ date: Date, seconds: Double = 6
     if let aza { o["aza"] = aza }
     try? JSONSerialization.data(withJSONObject: o).write(to: dir.appendingPathComponent("\(id).vigie.json"))
 }
-check(VigieLink.orphanJams(sessions: [], base: work.appendingPathComponent("absent")).isEmpty, "jams : pas de dossier, rien")
+check(VigieLink.orphanJams(sessions: [], bases: [work.appendingPathComponent("absent")]).isEmpty, "jams : pas de dossier, rien")
 jamSheet("Jam du soir", "J1", noon)                                   // 12:00 → 12:10
 jamSheet("Jam du soir", "J2", noon.addingTimeInterval(1200))          // 12:20 → 12:30 : 30 min avec la pause
 jamSheet("Jam du soir", "J3", noon.addingTimeInterval(5 * 3600))      // 17:00 → 17:10 : coupure non comptée
 jamSheet("Jam du soir", "J4", noon.addingTimeInterval(86400))         // le lendemain : une autre jam
 jamSheet("MFSBX_1", "J5", noon, aza: 7)                               // liée à une séance
 jamSheet("a/b", "J6", noon.addingTimeInterval(-86400))                // nom à nettoyer
-let jams = VigieLink.orphanJams(sessions: [], base: jBase)
+let jams = VigieLink.orphanJams(sessions: [], bases: [jBase])
 check(jams.map { $0.takes.map(\.id) } == [["J4"], ["J1", "J2", "J3"], ["J6"]], "jams : groupées par nom et par jour, récentes d'abord")
 check(jams.count > 1 && jams[1].minutes == 40 && jams[1].stars == 1, "jams : durée sans la longue coupure")
 if jams.count == 3 {
@@ -806,10 +860,10 @@ if jams.count == 3 {
     check(js.id == 21 && js.date == "2026-12-13" && js.durationMin == 40 && js.audioFile == "Jam du soir"
           && js.timestamps == "Vigie 12:00:00 : ◆1 0:41" && js.rating == nil && js.energyLevel == nil && js.title.isEmpty,
           "jams : séance préremplie, rien de deviné")
-    check(VigieLink.takes(for: js, base: jBase).map(\.id) == ["J1", "J2", "J3"], "jams : la séance créée retrouve ses prises")
-    check(VigieLink.orphanJams(sessions: [js], base: jBase).map(\.day) == ["2026-12-14", "2026-12-12"], "jams : une fois créée, elle sort de la liste")
+    check(VigieLink.takes(for: js, bases: [jBase]).map(\.id) == ["J1", "J2", "J3"], "jams : la séance créée retrouve ses prises")
+    check(VigieLink.orphanJams(sessions: [js], bases: [jBase]).map(\.day) == ["2026-12-14", "2026-12-12"], "jams : une fois créée, elle sort de la liste")
     let slash = VigieLink.session(from: jams[2], id: 22)
-    check(slash.audioFile == "a-b" && VigieLink.takes(for: slash, base: jBase).map(\.id) == ["J6"], "jams : nom avec « / » relié aussi")
+    check(slash.audioFile == "a-b" && VigieLink.takes(for: slash, bases: [jBase]).map(\.id) == ["J6"], "jams : nom avec « / » relié aussi")
 }
 
 // Reprendre : les séances marquées qui attendent une suite
@@ -829,7 +883,7 @@ let rc = rd.resumeCandidates(starred: [3: [rTake], 1: [rTake]])
 check(rc.map(\.id) == [1, 3, 2] && rc[0].reasons == ["À retravailler", "★ 1 prise Vigie"] && rc[2].reasons == ["Potentiel release"],
       "reprendre : une prise ★ compte, ordre et raisons")
 check(AZAData().resumeCandidates().isEmpty, "reprendre : rien de marqué, rien à proposer")
-check(VigieLink.starredTakes(sessions: [vs, other], base: vbase).mapValues { $0.count } == [7: 3, 9: 1], "reprendre : prises ★ par séance")
+check(VigieLink.starredTakes(sessions: [vs, other], bases: [vbase]).mapValues { $0.count } == [7: 3, 9: 1], "reprendre : prises ★ par séance")
 let resLive = rd.live(resuming: rd.sessions[0])
 let resLive2 = try? JSONDecoder().decode(LiveSession.self, from: JSONEncoder().encode(resLive))
 check(resLive.machines == ["MicroFreak"] && resLive.mode == "Dawless" && resLive2?.linkedSession == 1, "reprendre : séance en cours liée, relue du JSON")
@@ -846,20 +900,20 @@ check(rNone.linkedSession == nil, "reprendre : séance ordinaire, pas de lien")
 if jams.count == 3 {
     var ex = Session(id: 30, date: "2026-12-13"); ex.audioFile = "MFX_1"; ex.title = "Ma séance"
     let before = ex
-    check(VigieLink.takes(for: ex, base: jBase).isEmpty && VigieLink.sameDaySession(for: jams[1], in: [ex])?.id == 30,
+    check(VigieLink.takes(for: ex, bases: [jBase]).isEmpty && VigieLink.sameDaySession(for: jams[1], in: [ex])?.id == 30,
           "rattacher : séance du même jour proposée")
     VigieLink.attach(jams[1], to: &ex); VigieLink.attach(jams[1], to: &ex)
     check(ex.audioFile == before.audioFile && ex.durationMin == nil && ex.vigieJams == ["2026-12-13|Jam-du-soir"],
           "rattacher : seul le lien change, une seule fois")
-    check(VigieLink.takes(for: ex, base: jBase).map(\.id) == ["J1", "J2", "J3"]
-          && !VigieLink.orphanJams(sessions: [ex], base: jBase).contains { $0.day == "2026-12-13" }, "rattacher : prises retrouvées, jam retirée de la liste")
+    check(VigieLink.takes(for: ex, bases: [jBase]).map(\.id) == ["J1", "J2", "J3"]
+          && !VigieLink.orphanJams(sessions: [ex], bases: [jBase]).contains { $0.day == "2026-12-13" }, "rattacher : prises retrouvées, jam retirée de la liste")
     check(VigieLink.sameDaySession(for: jams[1], in: [ex]) == nil && VigieLink.detachable(ex) == ex.vigieJams, "rattacher : détachable, plus proposée")
     let exBack = try? JSONDecoder().decode(Session.self, from: JSONEncoder().encode(ex))
     check(exBack == ex, "rattacher : lien relu du JSON")
     var made = VigieLink.session(from: jams[1], id: 31)
     check(VigieLink.detachable(made).isEmpty, "rattacher : une séance créée depuis la jam n'a rien à détacher")
     made.audioFile = "AUTRE_1"
-    check(VigieLink.takes(for: made, base: jBase).count == 3, "rattacher : renommer la prise ne perd plus les prises")
+    check(VigieLink.takes(for: made, bases: [jBase]).count == 3, "rattacher : renommer la prise ne perd plus les prises")
 }
 func gi(_ id: Int, _ type: String, _ name: String, active: Bool = true) -> GearItem {
     var g = GearItem(id: id, type: type, name: name); g.active = active; return g
@@ -880,14 +934,14 @@ func nightSheet(_ id: String, _ date: Date, _ label: String = "T01 MicroFreak") 
 nightSheet("N1", noon.addingTimeInterval(11.5 * 3600))   // 23:30 → 23:40
 nightSheet("N2", noon.addingTimeInterval(12.25 * 3600), "T02 Éclipse")  // 00:15 → 00:25 le lendemain
 nightSheet("N3", noon.addingTimeInterval(33 * 3600))     // 21:00 le lendemain soir : même jour que N2
-let night = VigieLink.orphanJams(sessions: [], base: nBase)
+let night = VigieLink.orphanJams(sessions: [], bases: [nBase])
 check(night.map(\.day) == ["2026-12-14", "2026-12-13"] && night.map { $0.takes.map(\.id) } == [["N3"], ["N1", "N2"]],
       "minuit : une seule jam, le lendemain soir en est une autre (\(night.map { $0.takes.map(\.id) }))")
 if let n = night.last {
     let ns = VigieLink.session(from: n, id: 40, catalogue: gearCat)
     check(ns.date == "2026-12-13" && ns.machines == ["MicroFreak"] && ns.effects == ["Éclipse"], "minuit : séance de la veille au soir, matériel coché")
-    check(VigieLink.takes(for: ns, base: nBase).map(\.id) == ["N1", "N2"]
-          && VigieLink.orphanJams(sessions: [ns], base: nBase).map { $0.takes.map(\.id) } == [["N3"]], "minuit : rien que cette nuit-là")
+    check(VigieLink.takes(for: ns, bases: [nBase]).map(\.id) == ["N1", "N2"]
+          && VigieLink.orphanJams(sessions: [ns], bases: [nBase]).map { $0.takes.map(\.id) } == [["N3"]], "minuit : rien que cette nuit-là")
     check(ns.durationMin == 55 && VigieLink.sameDaySession(for: n, in: [Session(id: 41, date: "2026-12-14")])?.id == 41,
           "minuit : durée d'une traite, séance du lendemain proposée")
 }

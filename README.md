@@ -69,7 +69,11 @@ joues sur ton interface audio, piste par piste. Les deux apps se répondent par 
    défait le lien. Une jam qui passe minuit compte pour le soir où elle a commencé.
 
 Chaque app lit l'autre et n'écrit que chez elle : Vigie ne touche jamais au JSON d'AZA, AZA ne
-touche jamais au dossier de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
+touche jamais aux dossiers de Vigie. La section n'apparaît que si Vigie sert sur ce Mac.
+
+Vigie 1.9 peut enregistrer sur plusieurs disques : AZA lit son dossier de travail, `~/Music/Vigie` et tous
+les dossiers qu'elle a retenus. Les prises d'un disque débranché reviennent quand on le rebranche (↻
+dans la fiche pour relire).
 
 ### Recherche globale ⌘K (nouveau en 1.11)
 
@@ -165,6 +169,7 @@ couvrent que le JSON : garde ce dossier avec lui (Time Machine, iCloud…).
 
 | Version | Ce qui arrive |
 |---|---|
+| **1.28.1** | **Prises Vigie sur plusieurs disques** : avec Vigie 1.9, qui peut enregistrer sur un autre disque et y déplacer des sessions, AZA lit les prises et les comptes rendus dans tous ses dossiers. Un disque débranché est ignoré, une prise présente deux fois n'apparaît qu'une fois. |
 | **1.28.0** | **Des objets dessinés**, dans le style du vinyle. « En cours » devient un magnétophone dont les bobines tournent, avec le chrono en grand et le tempo qui bat. « Ce soir » tire trois cartes, qu'on peut changer une par une. Chaque séance a sa pochette tramée, tirée de son titre et à la couleur de son projet. Les statistiques s'ouvrent sur l'année en disque : une encoche par jour joué, un clic ouvre la séance. |
 | **1.27.0** | **Le disque** : chaque projet a son vinyle. Un anneau par morceau, le sillon dessiné d'après le vrai son ; on pose l'aiguille où on veut et tout s'enchaîne. À droite, les morceaux avec leur onde, leur ordre (à glisser) et leur état : à travailler, à mixer, prêt. Une interface audio bloquée ne gèle plus AZA. |
 | **1.26.0** | **Tap tempo** : frapper le rythme au clic ou avec ⌘T, dans la fiche et pendant la séance en direct, qui a maintenant son tempo. Reprendre une séance reprend aussi le sien. Les puces « Caractère » ont leur section et ne débordent plus sur les lignes voisines. |

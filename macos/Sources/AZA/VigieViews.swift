@@ -134,15 +134,17 @@ struct VigieTakesView: View {
     @Binding var session: Session
     @StateObject private var player = VigiePlayer()
     @Local private var takes: [VigieTake] = []
+    @Local private var reports: [URL] = []
     @Local private var loaded = false
 
     private var key: String { "\(session.id)|\(session.audioFile)|\(session.title)|\(session.date)|\(session.vigieJams)" }
 
     var body: some View {
-        if let base = Self.base() {
+        let bases = Self.bases()
+        if !bases.isEmpty {
             Section {
                 if takes.isEmpty {
-                    Text(loaded ? emptyHint : "Lecture du dossier de Vigie…")
+                    Text(loaded ? emptyHint : "Lecture des dossiers de Vigie…")
                         .azaFont(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(takes) { t in row(t) }
@@ -177,27 +179,27 @@ struct VigieTakesView: View {
                     Text("PRISES VIGIE" + (takes.isEmpty ? "" : " · \(takes.count) · \(VigieLink.duration(takes.reduce(0) { $0 + $1.seconds }))"))
                         .azaHeading()
                     Spacer()
-                    ForEach(VigieLink.reports(for: takes), id: \.self) { r in
+                    ForEach(reports, id: \.self) { r in
                         Button { NSWorkspace.shared.open(r) } label: { Label("Compte rendu", systemImage: "doc.text") }
                             .buttonStyle(.borderless)
-                            .help("Ouvrir le compte rendu de jam écrit par Vigie : \(r.lastPathComponent)")
+                            .help("Ouvrir le compte rendu de jam écrit par Vigie : \((r.path as NSString).abbreviatingWithTildeInPath)")
                     }
-                    Button { reload(base) } label: { Image(systemName: "arrow.clockwise") }
+                    Button { reload(bases) } label: { Image(systemName: "arrow.clockwise") }
                         .buttonStyle(.borderless)
-                        .help("Relire le dossier de Vigie")
+                        .help("Relire les dossiers de Vigie")
                 }
             }
-            .task(id: key) { reload(base) }
+            .task(id: key) { reload(bases) }
             .onDisappear { player.stop() }
         }
     }
 
-    /// Dossier de Vigie, relu au plus toutes les 10 s (la vue est recréée à
+    /// Dossiers de Vigie, relus au plus toutes les 10 s (la vue est recréée à
     /// chaque frappe dans la fiche).
-    private static var cache: (at: Date, url: URL?)?
-    static func base() -> URL? {
-        if let c = cache, Date().timeIntervalSince(c.at) < 10 { return c.url }
-        let u = VigieLink.baseFolder()
+    private static var cache: (at: Date, urls: [URL])?
+    static func bases() -> [URL] {
+        if let c = cache, Date().timeIntervalSince(c.at) < 10 { return c.urls }
+        let u = VigieLink.baseFolders()
         cache = (Date(), u)
         return u
     }
@@ -239,11 +241,11 @@ struct VigieTakesView: View {
         }
     }
 
-    private func reload(_ base: URL) {
+    private func reload(_ bases: [URL]) {
         let s = session
         Task.detached(priority: .utility) {
-            let list = VigieLink.takes(for: s, base: base)
-            await MainActor.run { takes = list; loaded = true }
+            let list = VigieLink.takes(for: s, bases: bases), found = VigieLink.reports(for: list, bases: bases)
+            await MainActor.run { takes = list; reports = found; loaded = true }
         }
     }
 
